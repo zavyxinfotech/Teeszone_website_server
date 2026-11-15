@@ -271,41 +271,6 @@ async function main() {
     });
   }
 
-  // Seed Client Portfolio
-  try {
-    const portfolioClients = require("../src/data/portfolioClients.json");
-    for (const [idx, item] of portfolioClients.entries()) {
-      await client.clientPortfolio.upsert({
-        where: { id: item.id || `client-portfolio-${idx + 1}` },
-        update: {
-          clientName: item.clientName,
-          companyName: item.companyName,
-          businessSector: item.businessSector,
-          category: item.category || null,
-          description: item.description,
-          imageUrl: item.webpUrl || item.localImageUrl,
-          productDetails: item.productDetails || null,
-          displayOrder: item.displayOrder || idx + 1,
-          isActive: true,
-        },
-        create: {
-          id: item.id || `client-portfolio-${idx + 1}`,
-          clientName: item.clientName,
-          companyName: item.companyName,
-          businessSector: item.businessSector,
-          category: item.category || null,
-          description: item.description,
-          imageUrl: item.webpUrl || item.localImageUrl,
-          productDetails: item.productDetails || null,
-          displayOrder: item.displayOrder || idx + 1,
-          isActive: true,
-        },
-      });
-    }
-  } catch (err) {
-    console.warn("Could not seed clientPortfolio:", err);
-  }
-
   // summary
   const counts = {
     users: await client.user.count(),
@@ -318,8 +283,6 @@ async function main() {
     productCollections: await client.productCollection.count(),
     fabrics: await client.fabric.count(),
     reviews: await client.review.count(),
-    portfolio: await client.clientPortfolio.count().catch(() => 0),
-    videos: await client.productionVideo.count().catch(() => 0),
   };
   console.log("Seed complete:", counts);
 }

@@ -31,24 +31,22 @@ class PortfolioController {
       }
 
       // Fallback data
-      const items = (fallbackClients as any[]).map((c, i) => {
-        const img = c.imageUrl || c.webpUrl || c.localImageUrl || `/portfolio/${c.imageFileName}`;
-        return {
-          id: c.id || `portfolio-${i + 1}`,
-          clientName: c.clientName,
-          companyName: c.companyName || c.clientName,
-          businessSector: c.businessSector,
-          category: c.category || null,
-          description: c.description,
-          imageUrl: img,
-          webpUrl: c.webpUrl || img,
-          localImageUrl: c.localImageUrl || img,
-          imageUrls: null,
-          productDetails: c.productDetails || null,
-          displayOrder: c.displayOrder || i + 1,
-          isActive: c.isActive !== false,
-        };
-      });
+      const items = (fallbackClients as any[]).map((c, i) => ({
+        id: c.id || `portfolio-${i + 1}`,
+        clientName: c.clientName,
+        companyName: c.companyName || c.clientName,
+        businessSector: c.businessSector,
+        category: c.category || null,
+        description: c.description,
+        imageUrl: c.imageUrl || c.s3Url || c.webpUrl || c.localImageUrl,
+        s3Url: c.s3Url || c.imageUrl,
+        webpUrl: c.webpUrl,
+        localImageUrl: c.localImageUrl,
+        imageUrls: null,
+        productDetails: c.productDetails || null,
+        displayOrder: c.displayOrder || i + 1,
+        isActive: c.isActive !== false,
+      }));
 
       return reply.send(
         fmt.formatResponse({ items, total: items.length }, "Default portfolio items")
@@ -74,24 +72,22 @@ class PortfolioController {
         logger.warn({ dbErr }, "Database unreachable or empty for admin portfolio, using fallback");
       }
 
-      const items = (fallbackClients as any[]).map((c, i) => {
-        const img = c.imageUrl || c.webpUrl || c.localImageUrl || `/portfolio/${c.imageFileName}`;
-        return {
-          id: c.id || `portfolio-${i + 1}`,
-          clientName: c.clientName,
-          companyName: c.companyName || c.clientName,
-          businessSector: c.businessSector,
-          category: c.category || null,
-          description: c.description,
-          imageUrl: img,
-          webpUrl: c.webpUrl || img,
-          localImageUrl: c.localImageUrl || img,
-          imageUrls: null,
-          productDetails: c.productDetails || null,
-          displayOrder: c.displayOrder || i + 1,
-          isActive: c.isActive !== false,
-        };
-      });
+      const items = (fallbackClients as any[]).map((c, i) => ({
+        id: c.id || `portfolio-${i + 1}`,
+        clientName: c.clientName,
+        companyName: c.companyName || c.clientName,
+        businessSector: c.businessSector,
+        category: c.category || null,
+        description: c.description,
+        imageUrl: c.imageUrl || c.s3Url || c.webpUrl || c.localImageUrl,
+        s3Url: c.s3Url || c.imageUrl,
+        webpUrl: c.webpUrl,
+        localImageUrl: c.localImageUrl,
+        imageUrls: null,
+        productDetails: c.productDetails || null,
+        displayOrder: c.displayOrder || i + 1,
+        isActive: c.isActive !== false,
+      }));
 
       return reply.send(
         fmt.formatResponse({ items, total: items.length }, "Admin portfolio items")

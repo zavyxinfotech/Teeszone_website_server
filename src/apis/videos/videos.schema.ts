@@ -50,7 +50,7 @@ export const createVideoSchema = {
   security: [{ ApiToken: [] }],
   body: z.object({
     videoTitle: z.string().min(1),
-    videoDescription: z.string().min(1),
+    videoDescription: z.string().optional().default(""),
     category: z.string().optional(),
     videoUrl: z.string().optional(),
     thumbnailUrl: z.string().min(1),
