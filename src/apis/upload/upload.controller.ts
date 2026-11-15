@@ -182,6 +182,64 @@ class UploadController {
     }
   };
 
+  video = async (req: FastifyRequest, reply: FastifyReply) => {
+    try {
+      if (!config.s3_bucket_name || !config.s3_endpoint || !config.aws_access_key_id) {
+        throw new CustomException({
+          status: 503,
+          code: "E503",
+          message: "Uploads are not configured",
+          description: "Set AWS_* and S3_* variables in the backend environment.",
+        });
+      }
+
+      const body = req.body as Record<string, MultipartFile | undefined>;
+      const file = body?.file;
+      if (!file || typeof file.toBuffer !== "function") {
+        throw reject("No file received", 'Send the video as a multipart field named "file".');
+      }
+
+      const userId = req.authUser?.userId;
+      const filename = file.filename ?? "video.mp4";
+      const parts = filename.toLowerCase().split(".");
+      const ext = parts.length > 1 ? parts[parts.length - 1] : "mp4";
+      const allowedVideoExts = new Set(["mp4", "webm", "mov", "m4v"]);
+
+      if (!allowedVideoExts.has(ext)) {
+        throw reject("Invalid video format", "Allowed formats: MP4, WebM, MOV.");
+      }
+
+      const fileBuffer = await file.toBuffer();
+      const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
+      if (fileBuffer.length === 0 || fileBuffer.length > MAX_VIDEO_BYTES) {
+        throw reject("File too large", "Maximum video size is 50 MB.");
+      }
+
+      const s3 = getS3Client();
+      const key = `teeszone/videos/${crypto.randomUUID()}.${ext}`;
+      const contentType = ext === "webm" ? "video/webm" : ext === "mov" ? "video/quicktime" : "video/mp4";
+
+      await s3.send(
+        new PutObjectCommand({
+          Bucket: config.s3_bucket_name,
+          Key: key,
+          Body: fileBuffer,
+          ContentType: contentType,
+          ContentDisposition: "inline",
+        })
+      );
+
+      const serverPort = process.env.PORT || "4010";
+      const url = `http://localhost:${serverPort}/api/upload/media/${key}`;
+
+      logger.info({ userId, key, bytes: fileBuffer.length }, "production video uploaded");
+      reply.status(201).send(fmt.formatResponse({ url }, "Video uploaded successfully"));
+    } catch (error) {
+      captureRequestError(error, req);
+      sendError(reply, error);
+    }
+  };
+
   media = async (req: FastifyRequest, reply: FastifyReply) => {
     try {
       const params = (req.params ?? {}) as Record<string, string>;

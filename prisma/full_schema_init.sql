@@ -524,3 +524,43 @@ ALTER TABLE `usercustomdesign` ADD CONSTRAINT `usercustomdesign_userId_fkey` FOR
 -- AddForeignKey
 ALTER TABLE `userorder` ADD CONSTRAINT `userorder_userId_fkey` FOREIGN KEY (`userId`) REFERENCES `User`(`id`) ON DELETE SET NULL ON UPDATE CASCADE;
 
+-- CreateTable: ClientPortfolio
+CREATE TABLE IF NOT EXISTS `client_portfolio` (
+    `id` VARCHAR(191) NOT NULL,
+    `clientName` VARCHAR(191) NOT NULL,
+    `companyName` VARCHAR(191) NOT NULL,
+    `businessSector` VARCHAR(191) NOT NULL,
+    `category` VARCHAR(191) NULL,
+    `description` TEXT NOT NULL,
+    `imageUrl` TEXT NOT NULL,
+    `imageUrls` JSON NULL,
+    `productDetails` VARCHAR(255) NULL,
+    `displayOrder` INTEGER NOT NULL DEFAULT 0,
+    `isActive` BOOLEAN NOT NULL DEFAULT true,
+    `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    `updatedAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+
+    INDEX `client_portfolio_displayOrder_idx`(`displayOrder`),
+    INDEX `client_portfolio_isActive_idx`(`isActive`),
+    PRIMARY KEY (`id`)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+-- CreateTable: ProductionVideo
+CREATE TABLE IF NOT EXISTS `production_videos` (
+    `id` VARCHAR(191) NOT NULL,
+    `videoTitle` VARCHAR(191) NOT NULL,
+    `videoDescription` TEXT NOT NULL,
+    `category` VARCHAR(191) NULL,
+    `videoUrl` TEXT NULL,
+    `thumbnailUrl` TEXT NOT NULL,
+    `displayOrder` INTEGER NOT NULL DEFAULT 0,
+    `isActive` BOOLEAN NOT NULL DEFAULT true,
+    `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    `updatedAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+
+    INDEX `production_videos_displayOrder_idx`(`displayOrder`),
+    INDEX `production_videos_isActive_idx`(`isActive`),
+    PRIMARY KEY (`id`)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+

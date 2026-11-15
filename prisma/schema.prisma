@@ -3,7 +3,7 @@ generator client {
 }
 
 generator kysely {
-  provider     = "prisma-kysely"
+  provider     = "node ./node_modules/prisma-kysely/dist/bin.js"
   output       = "../kysely"
   fileName     = "types.ts"
   enumFileName = "enums.ts"
@@ -517,4 +517,41 @@ model UserOrder {
   @@index([createdAt])
   @@index([status])
   @@map("userorder")
+}
+
+model ClientPortfolio {
+  id             String   @id @default(uuid()) @db.VarChar(191)
+  clientName     String   @db.VarChar(191)
+  companyName    String   @db.VarChar(191)
+  businessSector String   @db.VarChar(191)
+  category       String?  @db.VarChar(191)
+  description    String   @db.Text
+  imageUrl       String   @db.Text
+  imageUrls      Json?
+  productDetails String?  @db.VarChar(255)
+  displayOrder   Int      @default(0)
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([displayOrder])
+  @@index([isActive])
+  @@map("client_portfolio")
+}
+
+model ProductionVideo {
+  id               String   @id @default(uuid()) @db.VarChar(191)
+  videoTitle       String   @db.VarChar(191)
+  videoDescription String   @db.Text
+  category         String?  @db.VarChar(191)
+  videoUrl         String?  @db.Text
+  thumbnailUrl     String   @db.Text
+  displayOrder     Int      @default(0)
+  isActive         Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([displayOrder])
+  @@index([isActive])
+  @@map("production_videos")
 }

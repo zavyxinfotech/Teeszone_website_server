@@ -14,6 +14,12 @@ const routes: IRouteOptions[] = [
     handler: uploadController.image,
   },
   {
+    url: "/video",
+    method: API_METHODS.POST,
+    preHandler: [authMiddleware, adminMiddleware],
+    handler: uploadController.video,
+  },
+  {
     url: "/media/*",
     method: API_METHODS.GET,
     handler: uploadController.media,

@@ -22,6 +22,21 @@ export type Address = {
     updatedAt: Timestamp;
     deletedAt: Timestamp | null;
 };
+export type ClientPortfolio = {
+    id: string;
+    clientName: string;
+    companyName: string;
+    businessSector: string;
+    category: string | null;
+    description: string;
+    imageUrl: string;
+    imageUrls: unknown | null;
+    productDetails: string | null;
+    displayOrder: Generated<number>;
+    isActive: Generated<number>;
+    createdAt: Generated<Timestamp>;
+    updatedAt: Timestamp;
+};
 export type Collection = {
     id: string;
     slug: string;
@@ -172,6 +187,18 @@ export type ProductColorModel = {
     is_active: Generated<number>;
     created_at: Generated<Timestamp>;
     updated_at: Timestamp;
+};
+export type ProductionVideo = {
+    id: string;
+    videoTitle: string;
+    videoDescription: string;
+    category: string | null;
+    videoUrl: string | null;
+    thumbnailUrl: string;
+    displayOrder: Generated<number>;
+    isActive: Generated<number>;
+    createdAt: Generated<Timestamp>;
+    updatedAt: Timestamp;
 };
 export type ProductLike = {
     id: string;
@@ -331,6 +358,7 @@ export type UserOrder = {
 };
 export type DB = {
     Address: Address;
+    client_portfolio: ClientPortfolio;
     Collection: Collection;
     customeractivity: CustomerActivity;
     customization_color_model: CustomizationColorModel;
@@ -343,6 +371,7 @@ export type DB = {
     product_color_model: ProductColorModel;
     ProductCollection: ProductCollection;
     ProductColor: ProductColor;
+    production_videos: ProductionVideo;
     productlike: ProductLike;
     ProductQtyDiscount: ProductQtyDiscount;
     Promotion: Promotion;
