@@ -53,7 +53,7 @@ export const createVideoSchema = {
     videoDescription: z.string().optional().default(""),
     category: z.string().optional(),
     videoUrl: z.string().optional(),
-    thumbnailUrl: z.string().min(1),
+    thumbnailUrl: z.string().optional().default("/portfolio/01-zoho-crm.webp"),
     displayOrder: z.number().int().optional(),
     isActive: z.boolean().optional(),
   }),
