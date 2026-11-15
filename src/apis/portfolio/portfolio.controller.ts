@@ -22,8 +22,20 @@ class PortfolioController {
         });
 
         if (rows && rows.length > 0) {
+          const mapped = rows.map((r) => {
+            let img = r.imageUrl;
+            if (img && img.includes("amazonaws.com")) {
+              const match = img.match(/([0-9]{2}-[^/]+\.(webp|png))/i);
+              if (match) img = `/portfolio/${match[1]}`;
+            }
+            return {
+              ...r,
+              imageUrl: img,
+              s3Url: r.imageUrl,
+            };
+          });
           return reply.send(
-            fmt.formatResponse({ items: rows, total: rows.length }, "Active portfolio items")
+            fmt.formatResponse({ items: mapped, total: mapped.length }, "Active portfolio items")
           );
         }
       } catch (dbErr) {
@@ -64,8 +76,20 @@ class PortfolioController {
         });
 
         if (rows && rows.length > 0) {
+          const mapped = rows.map((r) => {
+            let img = r.imageUrl;
+            if (img && img.includes("amazonaws.com")) {
+              const match = img.match(/([0-9]{2}-[^/]+\.(webp|png))/i);
+              if (match) img = `/portfolio/${match[1]}`;
+            }
+            return {
+              ...r,
+              imageUrl: img,
+              s3Url: r.imageUrl,
+            };
+          });
           return reply.send(
-            fmt.formatResponse({ items: rows, total: rows.length }, "All portfolio items")
+            fmt.formatResponse({ items: mapped, total: mapped.length }, "All portfolio items")
           );
         }
       } catch (dbErr) {

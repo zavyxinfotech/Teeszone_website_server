@@ -22,8 +22,27 @@ class VideosController {
         });
 
         if (rows && rows.length > 0) {
+          const mapped = rows.map((r) => {
+            let vUrl = r.videoUrl;
+            let thumb = r.thumbnailUrl;
+            if (vUrl && vUrl.includes("amazonaws.com")) {
+              const filename = vUrl.split("/").pop();
+              if (filename) vUrl = `/videos/${filename}`;
+            }
+            if (thumb && thumb.includes("amazonaws.com")) {
+              const match = thumb.match(/([0-9]{2}-[^/]+\.(webp|png))/i);
+              if (match) thumb = `/portfolio/${match[1]}`;
+            }
+            return {
+              ...r,
+              videoUrl: vUrl,
+              localVideoUrl: vUrl,
+              thumbnailUrl: thumb,
+              s3Url: r.videoUrl,
+            };
+          });
           return reply.send(
-            fmt.formatResponse({ items: rows, total: rows.length }, "Active production videos")
+            fmt.formatResponse({ items: mapped, total: mapped.length }, "Active production videos")
           );
         }
       } catch (dbErr) {
@@ -58,8 +77,27 @@ class VideosController {
         });
 
         if (rows && rows.length > 0) {
+          const mapped = rows.map((r) => {
+            let vUrl = r.videoUrl;
+            let thumb = r.thumbnailUrl;
+            if (vUrl && vUrl.includes("amazonaws.com")) {
+              const filename = vUrl.split("/").pop();
+              if (filename) vUrl = `/videos/${filename}`;
+            }
+            if (thumb && thumb.includes("amazonaws.com")) {
+              const match = thumb.match(/([0-9]{2}-[^/]+\.(webp|png))/i);
+              if (match) thumb = `/portfolio/${match[1]}`;
+            }
+            return {
+              ...r,
+              videoUrl: vUrl,
+              localVideoUrl: vUrl,
+              thumbnailUrl: thumb,
+              s3Url: r.videoUrl,
+            };
+          });
           return reply.send(
-            fmt.formatResponse({ items: rows, total: rows.length }, "All production videos")
+            fmt.formatResponse({ items: mapped, total: mapped.length }, "All production videos")
           );
         }
       } catch (dbErr) {
