@@ -53,7 +53,7 @@ export const createPortfolioSchema = {
   security: [{ ApiToken: [] }],
   body: z.object({
     clientName: z.string().min(1),
-    companyName: z.string().min(1),
+    companyName: z.string().optional(),
     businessSector: z.string().min(1),
     category: z.string().optional(),
     description: z.string().min(1),
