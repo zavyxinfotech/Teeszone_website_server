@@ -86,9 +86,9 @@ export async function getAllCustomizationModelsAdmin(): Promise<CustomizationCol
 export async function upsertCustomizationModel(data: {
   id?: string;
   colorName: string;
-  colorSlug: string;
+  colorSlug?: string;
   colorHex: string;
-  modelImageUrl: string;
+  modelImageUrl?: string | null;
   modelBackImageUrl?: string | null;
   s3FrontKey?: string | null;
   s3BackKey?: string | null;
@@ -96,14 +96,15 @@ export async function upsertCustomizationModel(data: {
   sortOrder?: number;
 }): Promise<CustomizationColorModelDTO> {
   const slug = data.colorSlug || data.colorName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+  const frontUrl = data.modelImageUrl ?? "";
 
   const row = await (client as any).customizationColorModel.upsert({
     where: { colorSlug: slug },
     update: {
       colorName: data.colorName,
       colorHex: data.colorHex,
-      modelImageUrl: data.modelImageUrl,
-      modelBackImageUrl: data.modelBackImageUrl,
+      modelImageUrl: frontUrl,
+      modelBackImageUrl: data.modelBackImageUrl ?? null,
       s3FrontKey: data.s3FrontKey,
       s3BackKey: data.s3BackKey,
       isActive: data.isActive ?? true,
@@ -114,8 +115,8 @@ export async function upsertCustomizationModel(data: {
       colorName: data.colorName,
       colorSlug: slug,
       colorHex: data.colorHex,
-      modelImageUrl: data.modelImageUrl,
-      modelBackImageUrl: data.modelBackImageUrl,
+      modelImageUrl: frontUrl,
+      modelBackImageUrl: data.modelBackImageUrl ?? null,
       s3FrontKey: data.s3FrontKey,
       s3BackKey: data.s3BackKey,
       isActive: data.isActive ?? true,

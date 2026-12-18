@@ -31,7 +31,7 @@ export const adminUpsertCustomizationModelSchema = {
     colorName: z.string().min(1),
     colorSlug: z.string().optional(),
     colorHex: z.string().min(1),
-    modelImageUrl: z.string().min(1),
+    modelImageUrl: z.string().optional().default(""),
     modelBackImageUrl: z.string().nullable().optional(),
     s3FrontKey: z.string().nullable().optional(),
     s3BackKey: z.string().nullable().optional(),
