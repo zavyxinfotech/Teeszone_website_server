@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import App from "./app";
 import { config } from "./config";
+import { startDraftCleanupScheduler } from "./services/draft-cleanup.service";
 
 const app = new App({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -28,6 +29,7 @@ const start = async () => {
   try {
     await app.connectPrisma();
     app.log.info("TeesZone API — database connected");
+    startDraftCleanupScheduler();
   } catch (error) {
     app.log.warn(`Database not reachable — fill backend/.env and restart. (${error})`);
   }

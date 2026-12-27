@@ -34,6 +34,8 @@ export default class Config {
   public razorpay_key_id: string;
   public razorpay_key_secret: string;
 
+  public remove_bg_api_key: string;
+
   constructor(env: NodeJS.ProcessEnv) {
     const e = cleanEnv(env, {
       NODE_ENV: str({ choices: ["development", "production", "test"], default: "development" }),
@@ -64,10 +66,13 @@ export default class Config {
       AWS_SECRET_ACCESS_KEY: str({ devDefault: "" }),
       AWS_REGION: str({ default: "ap-south-1" }),
       S3_BUCKET_NAME: str({ devDefault: "" }),
+      AWS_S3_BUCKET: str({ devDefault: "" }),
       S3_ENDPOINT: str({ devDefault: "" }),
 
       RAZORPAY_KEY_ID: str({ devDefault: "" }),
       RAZORPAY_KEY_SECRET: str({ devDefault: "" }),
+
+      REMOVE_BG_API_KEY: str({ devDefault: "" }),
     });
 
     this.env = e.NODE_ENV;
@@ -97,10 +102,12 @@ export default class Config {
     this.aws_access_key_id = e.AWS_ACCESS_KEY_ID;
     this.aws_secret_access_key = e.AWS_SECRET_ACCESS_KEY;
     this.aws_region = e.AWS_REGION;
-    this.s3_bucket_name = e.S3_BUCKET_NAME;
+    this.s3_bucket_name = e.S3_BUCKET_NAME || e.AWS_S3_BUCKET;
     this.s3_endpoint = e.S3_ENDPOINT;
 
     this.razorpay_key_id = e.RAZORPAY_KEY_ID;
     this.razorpay_key_secret = e.RAZORPAY_KEY_SECRET;
+
+    this.remove_bg_api_key = e.REMOVE_BG_API_KEY;
   }
 }

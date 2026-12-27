@@ -3,6 +3,7 @@ import crypto from "crypto";
 import { fmt } from "../../config";
 import { captureRequestError } from "../../utils/error-tracking";
 import client from "../../utils/prisma";
+import tippingService from "../../services/tipping.service";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const sendError = (reply: FastifyReply, error: any) => {
@@ -23,6 +24,7 @@ class CartController {
 
       const formatted = items.map((i: any) => ({
         key: i.itemKey,
+        draftUuid: i.draftUuid || undefined,
         slug: i.slug,
         name: i.name,
         image: i.image,
@@ -31,6 +33,11 @@ class CartController {
         size: i.size,
         qty: i.qty,
         customNote: i.customNote || "",
+        frontPreviewUrl: i.frontPreviewUrl || undefined,
+        backPreviewUrl: i.backPreviewUrl || undefined,
+        frontLogoUrl: i.frontLogoUrl || undefined,
+        backLogoUrl: i.backLogoUrl || undefined,
+        customDesign: i.customDesign || undefined,
       }));
 
       reply.status(200).send(fmt.formatResponse({ items: formatted }, "User cart retrieved"));
@@ -45,6 +52,15 @@ class CartController {
       const userId = req.authUser!.userId;
       const { items } = (req.body || {}) as any;
 
+      for (const item of items || []) {
+        if (item?.customDesign?.tipping) {
+          await tippingService.validateCustomerTippingPayload(
+            item.customDesign.tipping,
+            item.slug
+          );
+        }
+      }
+
       // Replace user's cart transactionally
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       await (client as any).$transaction([
@@ -55,6 +71,7 @@ class CartController {
               id: crypto.randomUUID(),
               userId,
               itemKey: i.key,
+              draftUuid: i.draftUuid || null,
               slug: i.slug,
               name: i.name,
               image: i.image,
@@ -63,10 +80,27 @@ class CartController {
               size: i.size,
               qty: i.qty,
               customNote: i.customNote || null,
+              frontPreviewUrl: i.frontPreviewUrl || null,
+              backPreviewUrl: i.backPreviewUrl || null,
+              frontLogoUrl: i.frontLogoUrl || null,
+              backLogoUrl: i.backLogoUrl || null,
+              customDesign: i.customDesign || null,
             },
           })
         ),
       ]);
+
+      // Mark any linked drafts as CART so they are preserved
+      const draftUuids = Array.from(
+        new Set((items || []).map((i: any) => i.draftUuid).filter(Boolean))
+      ) as string[];
+      if (draftUuids.length > 0) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        await (client as any).customizationDraft.updateMany({
+          where: { userId, draftUuid: { in: draftUuids }, status: { not: "ORDERED" } },
+          data: { status: "CART" },
+        });
+      }
 
       reply.status(200).send(fmt.formatResponse({ success: true, count: (items || []).length }, "Cart synced"));
     } catch (error) {

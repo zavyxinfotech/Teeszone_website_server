@@ -5,6 +5,9 @@ export const productEntity = z.object({
   id: z.string(),
   name: z.string(),
   slug: z.string(),
+  sku: z.string().optional().nullable(),
+  inventory: z.number().optional(),
+  customizable: z.boolean().optional(),
   collections: z.array(z.string()),
   description: z.string(),
   fit: z.string(),
@@ -18,6 +21,8 @@ export const productEntity = z.object({
       hex: z.string(),
       image: z.string(),
       backImage: z.string().optional().nullable(),
+      leftImage: z.string().optional().nullable(),
+      rightImage: z.string().optional().nullable(),
       chestImage: z.string().optional().nullable(),
       detailImage: z.string().optional().nullable(),
       image4: z.string().optional().nullable(),
@@ -32,6 +37,8 @@ export const productEntity = z.object({
   megaSale: z.boolean(),
   ordersDelivered: z.number().optional().nullable(),
   sizeChartImage: z.string().optional().nullable(),
+  seoTitle: z.string().optional().nullable(),
+  seoDescription: z.string().optional().nullable(),
 });
 
 export const adminProductEntity = productEntity.extend({
@@ -45,6 +52,9 @@ const upsertBody = z.object({
     .string()
     .min(1)
     .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "slug must be kebab-case"),
+  sku: z.string().trim().max(120).optional().nullable(),
+  inventory: z.coerce.number().int().min(0).optional().default(100),
+  customizable: z.boolean().optional().default(true),
   description: z.string().min(1),
   fit: z.string().min(1),
   fabric: z.string().min(1),
@@ -58,15 +68,17 @@ const upsertBody = z.object({
       z.object({
         name: z.string().min(1),
         hex: z.string().min(1),
-        image: z.string().min(1),
+        image: z.string().optional().default(""),
         backImage: z.string().optional().nullable(),
+        leftImage: z.string().optional().nullable(),
+        rightImage: z.string().optional().nullable(),
         chestImage: z.string().optional().nullable(),
         detailImage: z.string().optional().nullable(),
         image4: z.string().optional().nullable(),
         image5: z.string().optional().nullable(),
       }),
     )
-    .min(1),
+    .default([]),
   qtyDiscounts: z.array(z.object({ minQty: z.number().int().positive(), offPct: z.number().int().min(0).max(90) })).default([]),
   collections: z.array(z.string()).default([]),
   isNew: z.boolean().default(false),
@@ -76,13 +88,29 @@ const upsertBody = z.object({
   sortOrder: z.number().int().default(0),
   ordersDelivered: z.number().int().nonnegative().optional().default(850),
   sizeChartImage: z.string().optional().nullable(),
+  seoTitle: z.string().max(255).optional().nullable(),
+  seoDescription: z.string().optional().nullable(),
+}).superRefine((val, ctx) => {
+  if (val.isActive && (!val.colors.length || !val.colors[0]?.image)) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["colors"],
+      message: "Active products require at least one color variant with a primary image",
+    });
+  }
 });
 
 export const listProductsSchema = {
-  description: "List active products, optionally filtered by collection slug (virtual slugs filter on flags)",
+  description: "List active products, optionally filtered by collection, search term, color, or size",
   tags: ["Catalog"],
   summary: "List products",
-  querystring: z.object({ collection: z.string().optional() }),
+  querystring: z.object({
+    collection: z.string().optional(),
+    search: z.string().optional(),
+    q: z.string().optional(),
+    color: z.string().optional(),
+    size: z.string().optional(),
+  }),
   response: { 200: envelope(z.array(productEntity)) },
 };
 

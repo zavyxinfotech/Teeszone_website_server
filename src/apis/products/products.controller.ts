@@ -26,6 +26,9 @@ const sendError = (reply: FastifyReply, error: any) => {
 type UpsertBody = {
   name: string;
   slug: string;
+  sku?: string | null;
+  inventory?: number;
+  customizable?: boolean;
   description: string;
   fit: string;
   fabric: string;
@@ -39,6 +42,8 @@ type UpsertBody = {
     hex: string;
     image: string;
     backImage?: string | null;
+    leftImage?: string | null;
+    rightImage?: string | null;
     chestImage?: string | null;
     detailImage?: string | null;
     image4?: string | null;
@@ -53,6 +58,8 @@ type UpsertBody = {
   sortOrder: number;
   ordersDelivered?: number;
   sizeChartImage?: string | null;
+  seoTitle?: string | null;
+  seoDescription?: string | null;
 };
 
 async function writeProduct(body: UpsertBody, existingId?: string): Promise<string> {
@@ -81,14 +88,17 @@ async function writeProduct(body: UpsertBody, existingId?: string): Promise<stri
   if (existingId) {
     const oldColors = await client.productColor.findMany({
       where: { productId: existingId },
-      select: { image: true, backImage: true, chestImage: true, detailImage: true, image4: true, image5: true },
+      select: { image: true, backImage: true, leftImage: true, rightImage: true, chestImage: true, detailImage: true, image4: true, image5: true },
     });
-    oldImages = oldColors.flatMap((c) => [c.image, c.backImage, c.chestImage, c.detailImage, c.image4, c.image5]).filter((img): img is string => Boolean(img));
+    oldImages = oldColors.flatMap((c) => [c.image, c.backImage, c.leftImage, c.rightImage, c.chestImage, c.detailImage, c.image4, c.image5]).filter((img): img is string => Boolean(img));
   }
 
   const base = {
     name: body.name,
     slug: body.slug,
+    sku: body.sku ? body.sku.trim() : null,
+    inventory: body.inventory != null ? Number(body.inventory) : 100,
+    customizable: body.customizable !== undefined ? Boolean(body.customizable) : true,
     description: body.description,
     fit: body.fit,
     fabric: body.fabric,
@@ -104,6 +114,8 @@ async function writeProduct(body: UpsertBody, existingId?: string): Promise<stri
     sortOrder: body.sortOrder,
     ordersDelivered: body.ordersDelivered != null ? Number(body.ordersDelivered) : 850,
     sizeChartImage: body.sizeChartImage !== undefined ? body.sizeChartImage : null,
+    seoTitle: body.seoTitle !== undefined ? (body.seoTitle ? body.seoTitle.trim() : null) : null,
+    seoDescription: body.seoDescription !== undefined ? (body.seoDescription ? body.seoDescription.trim() : null) : null,
   };
 
   const productId = await client.$transaction(async (tx) => {
@@ -115,20 +127,24 @@ async function writeProduct(body: UpsertBody, existingId?: string): Promise<stri
       pId = created.id;
     }
     await tx.productColor.deleteMany({ where: { productId: pId } });
-    await tx.productColor.createMany({
-      data: body.colors.map((c, i) => ({
-        productId: pId!,
-        name: c.name,
-        hex: c.hex,
-        image: c.image,
-        backImage: c.backImage || null,
-        chestImage: c.chestImage || null,
-        detailImage: c.detailImage || null,
-        image4: c.image4 || null,
-        image5: c.image5 || null,
-        sortOrder: i,
-      })),
-    });
+    if (body.colors.length > 0) {
+      await tx.productColor.createMany({
+        data: body.colors.map((c, i) => ({
+          productId: pId!,
+          name: c.name,
+          hex: c.hex,
+          image: c.image || "",
+          backImage: c.backImage || null,
+          leftImage: c.leftImage || null,
+          rightImage: c.rightImage || null,
+          chestImage: c.chestImage || null,
+          detailImage: c.detailImage || null,
+          image4: c.image4 || null,
+          image5: c.image5 || null,
+          sortOrder: i,
+        })),
+      });
+    }
     await tx.productQtyDiscount.deleteMany({ where: { productId: pId } });
     await tx.productQtyDiscount.createMany({
       data: body.qtyDiscounts.map((t) => ({ productId: pId!, ...t })),
@@ -145,7 +161,7 @@ async function writeProduct(body: UpsertBody, existingId?: string): Promise<stri
   });
 
   if (oldImages.length > 0) {
-    const newImages = new Set(body.colors.flatMap((c) => [c.image, c.backImage, c.chestImage, c.detailImage, c.image4, c.image5]).filter(Boolean));
+    const newImages = new Set(body.colors.flatMap((c) => [c.image, c.backImage, c.leftImage, c.rightImage, c.chestImage, c.detailImage, c.image4, c.image5]).filter(Boolean));
     const removedImages = oldImages.filter((img) => !newImages.has(img));
     if (removedImages.length > 0) {
       await deleteS3Objects(removedImages);
@@ -157,15 +173,16 @@ async function writeProduct(body: UpsertBody, existingId?: string): Promise<stri
 
 class ProductsController {
   list = async (
-    req: FastifyRequest<{ Querystring: { collection?: string } }>,
+    req: FastifyRequest<{ Querystring: { collection?: string; search?: string; q?: string; color?: string; size?: string } }>,
     reply: FastifyReply,
   ) => {
     try {
-      const collection = req.query.collection;
-      const cacheKey = `products:${collection ?? "all"}`;
+      const { collection, search, q, color, size } = req.query;
+      const searchTerm = search ?? q;
+      const cacheKey = `products:${collection ?? "all"}:${searchTerm ?? ""}:${color ?? ""}:${size ?? ""}`;
       const cached = await cacheGet<ProductDTO[]>(cacheKey);
       if (cached) return reply.status(200).send(fmt.formatResponse(cached));
-      const products = await listProducts({ collection });
+      const products = await listProducts({ collection, search: searchTerm, color, size });
       await cacheSet(cacheKey, products);
       reply.status(200).send(fmt.formatResponse(products));
     } catch (error) {
@@ -252,7 +269,7 @@ class ProductsController {
       }
       const id = await writeProduct(req.body);
       await cacheInvalidate();
-      const product = await getProductBySlug(req.body.slug);
+      const product = await getProductById(id);
       reply.status(201).send(fmt.formatResponse(product, `Product ${id} created`));
     } catch (error) {
       captureRequestError(error, req);
@@ -276,7 +293,7 @@ class ProductsController {
       }
       await writeProduct(req.body, existing.id);
       await cacheInvalidate();
-      const product = await getProductBySlug(req.body.slug);
+      const product = await getProductById(existing.id);
       reply.status(200).send(fmt.formatResponse(product, "Product updated"));
     } catch (error) {
       captureRequestError(error, req);
@@ -298,7 +315,7 @@ class ProductsController {
 
       const colors = await client.productColor.findMany({
         where: { productId: existing.id },
-        select: { image: true, backImage: true, chestImage: true, detailImage: true, image4: true, image5: true },
+        select: { image: true, backImage: true, leftImage: true, rightImage: true, chestImage: true, detailImage: true, image4: true, image5: true },
       });
 
       await client.product.update({
@@ -307,7 +324,7 @@ class ProductsController {
       });
 
       const imagesToDelete = colors
-        .flatMap((c) => [c.image, c.backImage, c.chestImage, c.detailImage, c.image4, c.image5])
+        .flatMap((c) => [c.image, c.backImage, c.leftImage, c.rightImage, c.chestImage, c.detailImage, c.image4, c.image5])
         .filter((img): img is string => Boolean(img));
       if (imagesToDelete.length > 0) {
         await deleteS3Objects(imagesToDelete);
@@ -371,6 +388,8 @@ class ProductsController {
         colorHex: string;
         modelImageUrl: string;
         modelBackImageUrl?: string | null;
+        modelLeftImageUrl?: string | null;
+        modelRightImageUrl?: string | null;
         s3ObjectKey?: string | null;
         isActive?: boolean;
       };

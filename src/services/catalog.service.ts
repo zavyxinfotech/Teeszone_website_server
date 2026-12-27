@@ -11,6 +11,8 @@ export interface ProductColorModelDTO {
   colorHex: string;
   modelImageUrl: string;
   modelBackImageUrl?: string | null;
+  modelLeftImageUrl?: string | null;
+  modelRightImageUrl?: string | null;
   s3ObjectKey?: string | null;
   isActive: boolean;
 }
@@ -19,6 +21,9 @@ export interface ProductDTO {
   id: string;
   name: string;
   slug: string;
+  sku?: string | null;
+  inventory?: number;
+  customizable?: boolean;
   collections: string[];
   description: string;
   fit: string;
@@ -31,6 +36,8 @@ export interface ProductDTO {
     hex: string;
     image: string;
     backImage?: string | null;
+    leftImage?: string | null;
+    rightImage?: string | null;
     chestImage?: string | null;
     detailImage?: string | null;
     image4?: string | null;
@@ -45,6 +52,8 @@ export interface ProductDTO {
   megaSale: boolean;
   ordersDelivered?: number;
   sizeChartImage?: string | null;
+  seoTitle?: string | null;
+  seoDescription?: string | null;
 }
 
 export const DEFAULT_AEROSOFT_3D_MODELS: ProductColorModelDTO[] = [
@@ -144,7 +153,7 @@ async function hydrateProducts(rows: ProductRow[]): Promise<ProductDTO[]> {
 
   const colors = await db
     .selectFrom("ProductColor")
-    .select(["productId", "name", "hex", "image", "backImage", "chestImage", "detailImage", "image4", "image5"])
+    .select(["productId", "name", "hex", "image", "backImage", "leftImage", "rightImage", "chestImage", "detailImage", "image4", "image5"])
     .where("productId", "in", ids)
     .where("deletedAt", "is", null)
     .orderBy("sortOrder", "asc")
@@ -167,7 +176,7 @@ async function hydrateProducts(rows: ProductRow[]): Promise<ProductDTO[]> {
     .orderBy("ProductCollection.sortOrder", "asc")
     .execute();
 
-  const colorsBy = new Map<string, { name: string; hex: string; image: string; backImage?: string | null; chestImage?: string | null; detailImage?: string | null; image4?: string | null; image5?: string | null }[]>();
+  const colorsBy = new Map<string, { name: string; hex: string; image: string; backImage?: string | null; leftImage?: string | null; rightImage?: string | null; chestImage?: string | null; detailImage?: string | null; image4?: string | null; image5?: string | null }[]>();
   for (const c of colors) {
     const list = colorsBy.get(c.productId) ?? [];
     list.push({
@@ -175,6 +184,8 @@ async function hydrateProducts(rows: ProductRow[]): Promise<ProductDTO[]> {
       hex: c.hex,
       image: c.image,
       backImage: c.backImage,
+      leftImage: (c as any).leftImage ?? null,
+      rightImage: (c as any).rightImage ?? null,
       chestImage: c.chestImage,
       detailImage: c.detailImage,
       image4: c.image4,
@@ -205,7 +216,10 @@ async function hydrateProducts(rows: ProductRow[]): Promise<ProductDTO[]> {
     if (megaSale) collections.push("mega-sale");
 
     const rawName = row.name || "";
-    const name = rawName.startsWith("Customized ") ? rawName : `Customized ${rawName}`;
+    const seoTitle = (row as any).seoTitle ?? null;
+    const seoDescription = (row as any).seoDescription ?? null;
+    const preserveExactName = Boolean(seoTitle) || rawName.startsWith("Men's Polo Half Sleeve T-Shirt");
+    const name = preserveExactName || rawName.startsWith("Customized ") ? rawName : `Customized ${rawName}`;
 
     let price = row.price;
     let mrp = row.mrp;
@@ -224,6 +238,9 @@ async function hydrateProducts(rows: ProductRow[]): Promise<ProductDTO[]> {
       id: row.id,
       name,
       slug: row.slug,
+      sku: (row as any).sku ?? null,
+      inventory: (row as any).inventory != null ? Number((row as any).inventory) : 100,
+      customizable: (row as any).customizable != null ? Boolean((row as any).customizable) : true,
       collections,
       description: row.description,
       fit: row.fit,
@@ -241,6 +258,8 @@ async function hydrateProducts(rows: ProductRow[]): Promise<ProductDTO[]> {
       megaSale,
       ordersDelivered: (row as any).ordersDelivered != null ? Number((row as any).ordersDelivered) : 850,
       sizeChartImage: (row as any).sizeChartImage ?? null,
+      seoTitle,
+      seoDescription,
     };
   });
 }
@@ -248,6 +267,9 @@ async function hydrateProducts(rows: ProductRow[]): Promise<ProductDTO[]> {
 export async function listProducts(opts: {
   collection?: string;
   includeInactive?: boolean;
+  search?: string;
+  color?: string;
+  size?: string;
 } = {}): Promise<ProductDTO[]> {
   let query = db
     .selectFrom("Product")
@@ -281,7 +303,47 @@ export async function listProducts(opts: {
   }
 
   const rows = await query.execute();
-  return hydrateProducts(rows);
+  let hydrated = await hydrateProducts(rows);
+
+  if (opts.search && opts.search.trim()) {
+    const q = opts.search.trim().toLowerCase();
+    hydrated = hydrated.filter((p) => {
+      const hay = [
+        p.name,
+        p.slug,
+        p.fabric,
+        p.description,
+        p.sku ?? "",
+        p.seoTitle ?? "",
+        String(p.gsm),
+        ...p.features,
+        ...p.colors.map((c) => c.name),
+      ]
+        .join(" ")
+        .toLowerCase();
+      return hay.includes(q);
+    });
+  }
+
+  if (opts.color && opts.color.trim()) {
+    const targetColor = opts.color.trim().toLowerCase();
+    hydrated = hydrated.filter((p) =>
+      p.colors.some((c) => c.name.toLowerCase() === targetColor),
+    );
+  }
+
+  if (opts.size && opts.size.trim()) {
+    const targetSize = opts.size.trim().toLowerCase();
+    const alias = targetSize === "xxl" ? "2xl" : targetSize === "2xl" ? "xxl" : targetSize;
+    hydrated = hydrated.filter((p) =>
+      p.sizes.some((s) => {
+        const lower = s.toLowerCase();
+        return lower === targetSize || lower === alias;
+      }),
+    );
+  }
+
+  return hydrated;
 }
 
 export async function getProductBySlug(slug: string): Promise<ProductDTO | null> {
@@ -478,6 +540,8 @@ export async function getColorModels(slug: string): Promise<ProductColorModelDTO
         colorHex: m.colorHex,
         modelImageUrl: m.modelImageUrl,
         modelBackImageUrl: m.modelBackImageUrl,
+        modelLeftImageUrl: m.modelLeftImageUrl ?? null,
+        modelRightImageUrl: m.modelRightImageUrl ?? null,
         s3ObjectKey: m.s3ObjectKey,
         isActive: m.isActive,
       }));
@@ -498,6 +562,8 @@ export async function upsertColorModel(data: {
   colorHex: string;
   modelImageUrl: string;
   modelBackImageUrl?: string | null;
+  modelLeftImageUrl?: string | null;
+  modelRightImageUrl?: string | null;
   s3ObjectKey?: string | null;
   isActive?: boolean;
 }): Promise<ProductColorModelDTO> {
@@ -520,6 +586,8 @@ export async function upsertColorModel(data: {
       colorHex: data.colorHex,
       modelImageUrl: data.modelImageUrl,
       modelBackImageUrl: data.modelBackImageUrl,
+      modelLeftImageUrl: data.modelLeftImageUrl,
+      modelRightImageUrl: data.modelRightImageUrl,
       s3ObjectKey: data.s3ObjectKey,
       isActive: data.isActive ?? true,
     },
@@ -529,6 +597,8 @@ export async function upsertColorModel(data: {
       colorHex: data.colorHex,
       modelImageUrl: data.modelImageUrl,
       modelBackImageUrl: data.modelBackImageUrl,
+      modelLeftImageUrl: data.modelLeftImageUrl,
+      modelRightImageUrl: data.modelRightImageUrl,
       s3ObjectKey: data.s3ObjectKey,
       isActive: data.isActive ?? true,
     },
@@ -542,6 +612,8 @@ export async function upsertColorModel(data: {
     colorHex: row.colorHex,
     modelImageUrl: row.modelImageUrl,
     modelBackImageUrl: row.modelBackImageUrl,
+    modelLeftImageUrl: row.modelLeftImageUrl ?? null,
+    modelRightImageUrl: row.modelRightImageUrl ?? null,
     s3ObjectKey: row.s3ObjectKey,
     isActive: row.isActive,
   };

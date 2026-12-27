@@ -5,6 +5,8 @@ import { products } from "../../../frontend/src/data/products";
 import { reviews } from "../../../frontend/src/data/reviews";
 import client from "../src/utils/prisma";
 import { hashPassword } from "../src/services/password.service";
+import tshirtColorService from "../src/services/tshirt-color.service";
+import tippingService from "../src/services/tipping.service";
 
 const VIRTUAL_SLUGS = ["new-arrival", "best-sellers", "mega-sale"] as const;
 
@@ -184,8 +186,47 @@ async function main() {
       }
     }
 
-  // remove products not in seed
-  const allowedProductSlugs = products.map((p) => p.slug);
+  // Seed or preserve Eco Blend as Draft product without touching AeroSoft images or overwriting edited fields
+  const ecoExisting = await client.product.findUnique({ where: { slug: "eco-blend" } });
+  if (!ecoExisting) {
+    const ecoRow = await client.product.create({
+      data: {
+        id: "p-eco-blend",
+        slug: "eco-blend",
+        name: "ECO BLEND",
+        sku: "TZ-ECO-BLEND-DRAFT",
+        inventory: 0,
+        customizable: true,
+        description: "Eco Blend Apparel — Draft listing awaiting verified product images, colourways, and specifications.",
+        fit: "Regular Fit",
+        fabric: "Eco Blend Fabric",
+        gsm: 200,
+        mrp: 999,
+        price: 599,
+        sizes: ["S", "M", "L", "XL", "XXL"],
+        features: ["Eco Blend Sustainable Jersey", "Customization Ready"],
+        isNew: false,
+        bestSeller: false,
+        megaSale: false,
+        isActive: false,
+        sortOrder: 99,
+        ordersDelivered: 0,
+      },
+    });
+    await client.productColor.create({
+      data: {
+        id: "pc-eco-blend-draft",
+        productId: ecoRow.id,
+        name: "Draft Placeholder",
+        hex: "#D4D4D8",
+        image: "/products/eco-blend-draft.svg",
+        sortOrder: 0,
+      },
+    });
+  }
+
+  // remove products not in seed (keep eco-blend)
+  const allowedProductSlugs = [...products.map((p) => p.slug), "eco-blend"];
   await client.product.deleteMany({
     where: {
       slug: { notIn: allowedProductSlugs },
@@ -271,6 +312,43 @@ async function main() {
     });
   }
 
+  // logo colours (12 initial palette colours)
+  const initialLogoColors = [
+    { colorName: "Red", colorCode: "#B00020", displayOrder: 1 },
+    { colorName: "Blue", colorCode: "#1565C0", displayOrder: 2 },
+    { colorName: "Green", colorCode: "#008000", displayOrder: 3 },
+    { colorName: "Black", colorCode: "#000000", displayOrder: 4 },
+    { colorName: "White", colorCode: "#FFFFFF", displayOrder: 5 },
+    { colorName: "Orange", colorCode: "#FF9800", displayOrder: 6 },
+    { colorName: "Purple", colorCode: "#800080", displayOrder: 7 },
+    { colorName: "Yellow", colorCode: "#FFC107", displayOrder: 8 },
+    { colorName: "Cyan", colorCode: "#00BCD4", displayOrder: 9 },
+    { colorName: "Pink", colorCode: "#FF69B4", displayOrder: 10 },
+    { colorName: "Grey", colorCode: "#808080", displayOrder: 11 },
+    { colorName: "Brown", colorCode: "#795548", displayOrder: 12 },
+  ];
+
+  for (const lc of initialLogoColors) {
+    const existing = await client.logoColor.findFirst({
+      where: { colorCode: lc.colorCode, isDeleted: false },
+    });
+    if (!existing) {
+      await client.logoColor.create({
+        data: {
+          colorName: lc.colorName,
+          colorCode: lc.colorCode,
+          displayOrder: lc.displayOrder,
+          isActive: true,
+          isDeleted: false,
+        },
+      });
+    }
+  }
+
+  // 4-view T-shirt colours & Polo Tipping settings/palette
+  await tshirtColorService.ensureSeededIfEmpty();
+  await tippingService.ensureSeeded();
+
   // summary
   const counts = {
     users: await client.user.count(),
@@ -279,6 +357,9 @@ async function main() {
     collections: await client.collection.count(),
     products: await client.product.count(),
     colors: await client.productColor.count(),
+    logoColors: await client.logoColor.count(),
+    tshirtColors: await client.tshirtColor.count(),
+    tshirtColorImages: await client.tshirtColorImage.count(),
     qtyDiscounts: await client.productQtyDiscount.count(),
     productCollections: await client.productCollection.count(),
     fabrics: await client.fabric.count(),

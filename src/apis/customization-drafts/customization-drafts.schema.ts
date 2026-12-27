@@ -1,0 +1,69 @@
+import { z } from "zod";
+
+export const upsertDraftSchema = {
+  body: z.object({
+    draftUuid: z.string().min(8).max(191).optional(),
+    guestSecret: z.string().max(191).optional().nullable(),
+    productId: z.string().max(191).optional().nullable(),
+    productSlug: z.string().min(1).max(191),
+    productName: z.string().min(1).max(512),
+    productVariantId: z.string().max(191).optional().nullable(),
+    colorName: z.string().max(100).optional().nullable(),
+    colorHex: z.string().max(32).optional().nullable(),
+    customizationData: z.record(z.any()),
+    originalLogoUrl: z.string().optional().nullable(),
+    originalLogoKey: z.string().max(255).optional().nullable(),
+    croppedLogoUrl: z.string().optional().nullable(),
+    croppedLogoKey: z.string().max(255).optional().nullable(),
+    frontPreviewUrl: z.string().optional().nullable(),
+    frontPreviewKey: z.string().max(255).optional().nullable(),
+    backPreviewUrl: z.string().optional().nullable(),
+    backPreviewKey: z.string().max(255).optional().nullable(),
+    status: z.enum(["GUEST_DRAFT", "SAVED", "CART", "ORDERED"]).optional(),
+  }),
+};
+
+export const updateDraftSchema = {
+  params: z.object({
+    draftUuid: z.string().min(8).max(191),
+  }),
+  body: z.object({
+    guestSecret: z.string().max(191).optional().nullable(),
+    productId: z.string().max(191).optional().nullable(),
+    productSlug: z.string().min(1).max(191).optional(),
+    productName: z.string().min(1).max(512).optional(),
+    productVariantId: z.string().max(191).optional().nullable(),
+    colorName: z.string().max(100).optional().nullable(),
+    colorHex: z.string().max(32).optional().nullable(),
+    customizationData: z.record(z.any()).optional(),
+    originalLogoUrl: z.string().optional().nullable(),
+    originalLogoKey: z.string().max(255).optional().nullable(),
+    croppedLogoUrl: z.string().optional().nullable(),
+    croppedLogoKey: z.string().max(255).optional().nullable(),
+    frontPreviewUrl: z.string().optional().nullable(),
+    frontPreviewKey: z.string().max(255).optional().nullable(),
+    backPreviewUrl: z.string().optional().nullable(),
+    backPreviewKey: z.string().max(255).optional().nullable(),
+    status: z.enum(["GUEST_DRAFT", "SAVED", "CART", "ORDERED"]).optional(),
+  }),
+};
+
+export const claimDraftsSchema = {
+  body: z.object({
+    drafts: z
+      .array(
+        z.object({
+          draftUuid: z.string().min(8).max(191),
+          guestSecret: z.string().max(191).optional().nullable(),
+        })
+      )
+      .min(1)
+      .max(20),
+  }),
+};
+
+export const attachToCartSchema = {
+  params: z.object({
+    draftUuid: z.string().min(8).max(191),
+  }),
+};

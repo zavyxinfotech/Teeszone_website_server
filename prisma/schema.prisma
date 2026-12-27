@@ -96,9 +96,14 @@ model Product {
   bestSeller  Boolean   @default(false)
   megaSale    Boolean   @default(false)
   isActive    Boolean   @default(true)
+  customizable Boolean  @default(true)
+  sku         String?   @unique @db.VarChar(120)
+  inventory   Int       @default(100)
   sortOrder       Int       @default(0)
   ordersDelivered Int       @default(850)
   sizeChartImage  String?   @db.VarChar(512)
+  seoTitle        String?   @db.VarChar(255)
+  seoDescription  String?   @db.Text
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
   deletedAt       DateTime?
@@ -107,8 +112,9 @@ model Product {
   colorModels  ProductColorModel[]
   qtyDiscounts ProductQtyDiscount[]
   collections  ProductCollection[]
-  enquiries    Enquiry[]
-  promotions   PromotionProduct[]
+  enquiries     Enquiry[]
+  promotions    PromotionProduct[]
+  tippingConfig ProductTippingConfig?
 
   @@index([isNew])
   @@index([bestSeller])
@@ -122,6 +128,8 @@ model ProductColor {
   hex         String    @db.VarChar(9)
   image       String    @db.Text // Main Image
   backImage   String?   @db.Text
+  leftImage   String?   @db.Text
+  rightImage  String?   @db.Text
   chestImage  String?   @db.Text
   detailImage String?   @db.Text
   image4      String?   @db.Text
@@ -142,8 +150,10 @@ model ProductColorModel {
   productColorId    String?  @map("product_colour_id") @db.VarChar(191)
   colorName         String   @map("colour_name") @db.VarChar(64)
   colorHex          String   @map("colour_hex") @db.VarChar(9)
-  modelImageUrl     String   @map("model_image_url") @db.Text
-  modelBackImageUrl String?  @map("model_back_image_url") @db.Text
+  modelImageUrl      String   @map("model_image_url") @db.Text
+  modelBackImageUrl  String?  @map("model_back_image_url") @db.Text
+  modelLeftImageUrl  String?  @map("model_left_image_url") @db.Text
+  modelRightImageUrl String?  @map("model_right_image_url") @db.Text
   s3ObjectKey       String?  @map("s3_object_key") @db.VarChar(255)
   isActive          Boolean  @default(true) @map("is_active")
   createdAt         DateTime @default(now()) @map("created_at")
@@ -161,8 +171,10 @@ model CustomizationColorModel {
   colorName         String   @unique @map("colour_name") @db.VarChar(64)
   colorSlug         String   @unique @map("colour_slug") @db.VarChar(64)
   colorHex          String   @map("colour_hex") @db.VarChar(9)
-  modelImageUrl     String   @map("model_image_url") @db.Text
-  modelBackImageUrl String?  @map("model_back_image_url") @db.Text
+  modelImageUrl      String   @map("model_image_url") @db.Text
+  modelBackImageUrl  String?  @map("model_back_image_url") @db.Text
+  modelLeftImageUrl  String?  @map("model_left_image_url") @db.Text
+  modelRightImageUrl String?  @map("model_right_image_url") @db.Text
   s3FrontKey        String?  @map("s3_front_key") @db.VarChar(255)
   s3BackKey         String?  @map("s3_back_key") @db.VarChar(255)
   isActive          Boolean  @default(true) @map("is_active")
@@ -344,12 +356,14 @@ model User {
   updatedAt    DateTime  @updatedAt
   deletedAt    DateTime?
 
-  addresses     Address[]
-  resetTokens   PasswordResetToken[]
-  likes         ProductLike[]
-  cartItems     UserCartItem[]
-  customDesigns UserCustomDesign[]
-  orders        UserOrder[]
+  addresses           Address[]
+  resetTokens         PasswordResetToken[]
+  likes               ProductLike[]
+  cartItems           UserCartItem[]
+  customDesigns       UserCustomDesign[]
+  customizationDrafts CustomizationDraft[]
+  logoAssets          LogoAsset[]
+  orders              UserOrder[]
 }
 
 model PasswordResetToken {
@@ -412,42 +426,52 @@ model ProductLike {
 }
 
 model UserCartItem {
-  id         String   @id @default(uuid()) @db.VarChar(191)
-  userId     String   @db.VarChar(191)
-  itemKey    String   @db.VarChar(255)
-  slug       String   @db.VarChar(191)
-  name       String   @db.VarChar(255)
-  image      String   @db.Text
-  colorName  String   @db.VarChar(100)
-  colorHex   String   @db.VarChar(32)
-  size       String   @db.VarChar(32)
-  qty        Int      @default(1)
-  customNote String?  @db.Text
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  id              String   @id @default(uuid()) @db.VarChar(191)
+  userId          String   @db.VarChar(191)
+  itemKey         String   @db.VarChar(255)
+  draftUuid       String?  @db.VarChar(191)
+  slug            String   @db.VarChar(191)
+  name            String   @db.VarChar(512)
+  image           String   @db.LongText
+  colorName       String   @db.VarChar(100)
+  colorHex        String   @db.VarChar(32)
+  size            String   @db.VarChar(32)
+  qty             Int      @default(1)
+  customNote      String?  @db.Text
+  frontPreviewUrl String?  @db.LongText
+  backPreviewUrl  String?  @db.LongText
+  frontLogoUrl    String?  @db.LongText
+  backLogoUrl     String?  @db.LongText
+  customDesign    Json?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, itemKey])
   @@index([userId])
+  @@index([draftUuid])
   @@map("usercartitem")
 }
 
 model UserCustomDesign {
   id                  String   @id @default(uuid()) @db.VarChar(191)
   userId              String   @db.VarChar(191)
+  draftUuid           String?  @db.VarChar(191)
   productId           String?  @db.VarChar(191)
   productSlug         String   @db.VarChar(191)
-  productName         String   @db.VarChar(255)
+  productName         String   @db.VarChar(512)
   colorName           String   @db.VarChar(100)
   colorHex            String?  @db.VarChar(32)
   companyName         String?  @db.VarChar(255)
-  logoUrl             String?  @db.Text
+  logoUrl             String?  @db.LongText
   logoName            String?  @db.VarChar(255)
-  frontLogoUrl        String?  @db.Text
-  backLogoUrl         String?  @db.Text
-  frontPreviewUrl     String?  @db.Text
-  backPreviewUrl      String?  @db.Text
+  originalLogoUrl     String?  @db.LongText
+  croppedLogoUrl      String?  @db.LongText
+  frontLogoUrl        String?  @db.LongText
+  backLogoUrl         String?  @db.LongText
+  frontPreviewUrl     String?  @db.LongText
+  backPreviewUrl      String?  @db.LongText
   frontPositionPreset String?  @db.VarChar(50)
   backPositionPreset  String?  @db.VarChar(50)
   printLocation       String?  @db.VarChar(100)
@@ -463,7 +487,216 @@ model UserCustomDesign {
 
   @@index([userId])
   @@index([productSlug])
+  @@index([draftUuid])
   @@map("usercustomdesign")
+}
+
+model CustomizationDraft {
+  id                 String   @id @default(uuid()) @db.VarChar(191)
+  draftUuid          String   @unique @map("draft_uuid") @db.VarChar(191)
+  userId             String?  @map("user_id") @db.VarChar(191)
+  productId          String?  @map("product_id") @db.VarChar(191)
+  productSlug        String   @map("product_slug") @db.VarChar(191)
+  productName        String   @map("product_name") @db.VarChar(512)
+  productVariantId   String?  @map("product_variant_id") @db.VarChar(191)
+  colorName          String?  @map("color_name") @db.VarChar(100)
+  colorHex           String?  @map("color_hex") @db.VarChar(32)
+  customizationData  Json     @map("customization_data")
+  originalLogoUrl    String?  @map("original_logo_url") @db.LongText
+  originalLogoKey    String?  @map("original_logo_key") @db.VarChar(255)
+  croppedLogoUrl     String?  @map("cropped_logo_url") @db.LongText
+  croppedLogoKey     String?  @map("cropped_logo_key") @db.VarChar(255)
+  frontPreviewUrl    String?  @map("front_preview_url") @db.LongText
+  frontPreviewKey    String?  @map("front_preview_key") @db.VarChar(255)
+  backPreviewUrl     String?  @map("back_preview_url") @db.LongText
+  backPreviewKey     String?  @map("back_preview_key") @db.VarChar(255)
+  status             String   @default("GUEST_DRAFT") @db.VarChar(32)
+  guestSessionToken  String?  @map("guest_session_token") @db.VarChar(191)
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+  expiresAt          DateTime @map("expires_at")
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([productSlug])
+  @@index([status])
+  @@index([expiresAt])
+  @@index([userId, productSlug])
+  @@map("customization_drafts")
+}
+
+model LogoColor {
+  id           BigInt   @id @default(autoincrement())
+  colorName    String   @map("color_name") @db.VarChar(100)
+  colorCode    String   @map("color_code") @db.VarChar(7)
+  displayOrder Int      @default(0) @map("display_order")
+  isActive     Boolean  @default(true) @map("is_active")
+  isDeleted    Boolean  @default(false) @map("is_deleted")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  logoAssets LogoAsset[]
+
+  @@index([isActive, isDeleted, displayOrder])
+  @@index([colorCode, isDeleted])
+  @@map("logo_colors")
+}
+
+model LogoAsset {
+  id                BigInt   @id @default(autoincrement())
+  userId            String?  @map("user_id") @db.VarChar(191)
+  draftUuid         String?  @map("draft_uuid") @db.VarChar(191)
+  guestSessionToken String?  @map("guest_session_token") @db.VarChar(191)
+  originalS3Key     String   @map("original_s3_key") @db.VarChar(500)
+  processedS3Key    String?  @map("processed_s3_key") @db.VarChar(500)
+  finalS3Key        String?  @map("final_s3_key") @db.VarChar(500)
+  originalFileName  String   @map("original_file_name") @db.VarChar(255)
+  fileType          String   @map("file_type") @db.VarChar(50)
+  originalWidth     Int      @default(0) @map("original_width")
+  originalHeight    Int      @default(0) @map("original_height")
+  processingStatus  String   @default("UPLOADED") @map("processing_status") @db.VarChar(50)
+  backgroundRemoved Boolean  @default(false) @map("background_removed")
+  selectedColorId   BigInt?  @map("selected_color_id")
+  isDeleted         Boolean  @default(false) @map("is_deleted")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  user          User?      @relation(fields: [userId], references: [id], onDelete: SetNull)
+  selectedColor LogoColor? @relation(fields: [selectedColorId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([draftUuid])
+  @@index([selectedColorId])
+  @@index([processingStatus])
+  @@index([isDeleted, createdAt])
+  @@map("logo_assets")
+}
+
+model TshirtColor {
+  id           BigInt   @id @default(autoincrement())
+  colorName    String   @map("color_name") @db.VarChar(100)
+  colorSlug    String   @map("color_slug") @db.VarChar(100)
+  colorCode    String   @map("color_code") @db.VarChar(7)
+  displayOrder Int      @default(0) @map("display_order")
+  isActive     Boolean  @default(true) @map("is_active")
+  isDeleted    Boolean  @default(false) @map("is_deleted")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  images TshirtColorImage[]
+
+  @@index([isActive, isDeleted, displayOrder])
+  @@index([colorSlug, isDeleted])
+  @@map("tshirt_colors")
+}
+
+model TshirtColorImage {
+  id            BigInt   @id @default(autoincrement())
+  tshirtColorId BigInt   @map("tshirt_color_id")
+  viewType      String   @map("view_type") @db.VarChar(16)
+  s3ObjectKey   String   @map("s3_object_key") @db.VarChar(500)
+  backupS3Key   String?  @map("backup_s3_key") @db.VarChar(500)
+  imageUrl      String?  @map("image_url") @db.VarChar(1000)
+  imageWidth    Int      @default(1254) @map("image_width")
+  imageHeight   Int      @default(1254) @map("image_height")
+  isActive      Boolean  @default(true) @map("is_active")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  tshirtColor TshirtColor @relation(fields: [tshirtColorId], references: [id], onDelete: Cascade)
+
+  @@unique([tshirtColorId, viewType])
+  @@index([viewType])
+  @@index([isActive])
+  @@map("tshirt_color_images")
+}
+
+model CustomizationViewData {
+  id                BigInt   @id @default(autoincrement())
+  customizationId   String   @map("customization_id") @db.VarChar(191)
+  viewType          String   @map("view_type") @db.VarChar(16)
+  customizationJson Json     @map("customization_json")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  @@unique([customizationId, viewType])
+  @@index([customizationId])
+  @@map("customization_view_data")
+}
+
+model TippingGlobalSetting {
+  id                        Int      @id @default(1)
+  tippingEnabled            Boolean  @default(true) @map("tipping_enabled")
+  singleTippingEnabled      Boolean  @default(true) @map("single_tipping_enabled")
+  doubleTippingEnabled      Boolean  @default(true) @map("double_tipping_enabled")
+  allowCustomColors         Boolean  @default(true) @map("allow_custom_colors")
+  allowIndependentSleeves   Boolean  @default(true) @map("allow_independent_sleeves")
+  allowIndependentFrontBack Boolean  @default(true) @map("allow_independent_front_back")
+  allowIndependentDoubleCol Boolean  @default(true) @map("allow_independent_double_colors")
+  allowCustomerThickness    Boolean  @default(true) @map("allow_customer_thickness")
+  allowCustomerSpacing      Boolean  @default(true) @map("allow_customer_spacing")
+  defaultThickness          Float    @default(4.0) @map("default_thickness")
+  defaultSpacing            Float    @default(8.0) @map("default_spacing")
+  defaultCollarColor        String   @default("#FFFFFF") @map("default_collar_color") @db.VarChar(7)
+  defaultLeftSleeveColor    String   @default("#FFFFFF") @map("default_left_sleeve_color") @db.VarChar(7)
+  defaultRightSleeveColor   String   @default("#FFFFFF") @map("default_right_sleeve_color") @db.VarChar(7)
+  defaultConfigJson         Json?    @map("default_config_json")
+  updatedAt                 DateTime @updatedAt @map("updated_at")
+
+  @@map("tipping_settings")
+}
+
+model TippingColor {
+  id           BigInt   @id @default(autoincrement())
+  colorName    String   @map("color_name") @db.VarChar(100)
+  colorCode    String   @map("color_code") @db.VarChar(7)
+  allowCollar  Boolean  @default(true) @map("allow_collar")
+  allowSleeve  Boolean  @default(true) @map("allow_sleeve")
+  displayOrder Int      @default(0) @map("display_order")
+  isActive     Boolean  @default(true) @map("is_active")
+  isDeleted    Boolean  @default(false) @map("is_deleted")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@index([isActive, isDeleted, displayOrder])
+  @@index([colorCode, isDeleted])
+  @@map("tipping_colors")
+}
+
+model ProductTippingConfig {
+  id                        BigInt   @id @default(autoincrement())
+  productId                 String   @unique @map("product_id") @db.VarChar(191)
+  tippingEnabled            Boolean  @default(true) @map("tipping_enabled")
+  singleTippingEnabled      Boolean  @default(true) @map("single_tipping_enabled")
+  doubleTippingEnabled      Boolean  @default(true) @map("double_tipping_enabled")
+  collarTippingEnabled      Boolean  @default(true) @map("collar_tipping_enabled")
+  collarTippingType         String   @default("none") @map("collar_tipping_type") @db.VarChar(16)
+  collarTippingColour       String   @default("#FFFFFF") @map("collar_tipping_colour") @db.VarChar(7)
+  collarStripeThickness     Float    @default(4.0) @map("collar_stripe_thickness")
+  collarStripeSpacing       Float    @default(8.0) @map("collar_stripe_spacing")
+  leftSleeveTippingEnabled  Boolean  @default(true) @map("left_sleeve_tipping_enabled")
+  leftSleeveTippingType     String   @default("none") @map("left_sleeve_tipping_type") @db.VarChar(16)
+  leftSleeveTippingColour   String   @default("#FFFFFF") @map("left_sleeve_tipping_colour") @db.VarChar(7)
+  leftSleeveStripeThickness Float    @default(4.0) @map("left_sleeve_stripe_thickness")
+  leftSleeveStripeSpacing   Float    @default(8.0) @map("left_sleeve_stripe_spacing")
+  rightSleeveTippingEnabled Boolean  @default(true) @map("right_sleeve_tipping_enabled")
+  rightSleeveTippingType    String   @default("none") @map("right_sleeve_tipping_type") @db.VarChar(16)
+  rightSleeveTippingColour  String   @default("#FFFFFF") @map("right_sleeve_tipping_colour") @db.VarChar(7)
+  rightSleeveStripeThickness Float   @default(4.0) @map("right_sleeve_stripe_thickness")
+  rightSleeveStripeSpacing  Float    @default(8.0) @map("right_sleeve_stripe_spacing")
+  syncBothSleeves           Boolean  @default(false) @map("sync_both_sleeves")
+  syncFrontBack             Boolean  @default(true) @map("sync_front_back")
+  allowedColorIds           Json?    @map("allowed_color_ids")
+  overlayAssets             Json?    @map("overlay_assets")
+  isPublished               Boolean  @default(true) @map("is_published")
+  createdAt                 DateTime @default(now()) @map("created_at")
+  updatedAt                 DateTime @updatedAt @map("updated_at")
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([tippingEnabled, isPublished])
+  @@map("product_tipping_configs")
 }
 
 model CustomerActivity {

@@ -88,6 +88,28 @@ class OrdersController {
         },
       });
 
+      // Mark any linked customization drafts as ORDERED so assets are permanently retained
+      const orderedDraftUuids = Array.from(
+        new Set(
+          (Array.isArray(b.items) ? b.items : [])
+            .map((it: any) => it?.draftUuid || it?.customDesign?.draftUuid)
+            .filter(Boolean)
+        )
+      ) as string[];
+      if (orderedDraftUuids.length > 0) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        await (client as any).customizationDraft.updateMany({
+          where: {
+            draftUuid: { in: orderedDraftUuids },
+            ...(userId ? { OR: [{ userId }, { userId: null }] } : {}),
+          },
+          data: {
+            status: "ORDERED",
+            ...(userId ? { userId } : {}),
+          },
+        });
+      }
+
       // Automatically log the order activity for admin real-time monitoring
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       await (client as any).customerActivity.create({

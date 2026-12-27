@@ -60,6 +60,7 @@ class CustomDesignsController {
         saved = await (client as any).userCustomDesign.update({
           where: { id: existing.id },
           data: {
+            draftUuid: b.draftUuid || existing.draftUuid || null,
             productId: b.productId || null,
             productName: b.productName,
             colorName: b.colorName,
@@ -67,6 +68,8 @@ class CustomDesignsController {
             companyName: b.companyName || null,
             logoUrl: b.logoUrl || b.frontLogoUrl || null,
             logoName: b.logoName || null,
+            originalLogoUrl: b.originalLogoUrl || existing.originalLogoUrl || null,
+            croppedLogoUrl: b.croppedLogoUrl || existing.croppedLogoUrl || null,
             frontLogoUrl: b.frontLogoUrl || b.logoUrl || null,
             backLogoUrl: b.backLogoUrl || null,
             frontPreviewUrl: b.frontPreviewUrl || null,
@@ -87,6 +90,7 @@ class CustomDesignsController {
           data: {
             id: crypto.randomUUID(),
             userId,
+            draftUuid: b.draftUuid || null,
             productId: b.productId || null,
             productSlug: b.productSlug,
             productName: b.productName,
@@ -95,6 +99,8 @@ class CustomDesignsController {
             companyName: b.companyName || null,
             logoUrl: b.logoUrl || b.frontLogoUrl || null,
             logoName: b.logoName || null,
+            originalLogoUrl: b.originalLogoUrl || null,
+            croppedLogoUrl: b.croppedLogoUrl || null,
             frontLogoUrl: b.frontLogoUrl || b.logoUrl || null,
             backLogoUrl: b.backLogoUrl || null,
             frontPreviewUrl: b.frontPreviewUrl || null,

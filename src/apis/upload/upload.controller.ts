@@ -245,6 +245,9 @@ class UploadController {
       const params = (req.params ?? {}) as Record<string, string>;
       const key = params["*"] || "";
       if (!key) return reply.status(404).send("Not found");
+      if (key.startsWith("teeszone-assets/")) {
+        return reply.status(403).send("Private logo assets require authorized access");
+      }
 
       if (mediaCache.has(key)) {
         const cached = mediaCache.get(key)!;
