@@ -99,6 +99,10 @@ export type CustomizationDraft = {
     front_preview_key: string | null;
     back_preview_url: string | null;
     back_preview_key: string | null;
+    generated_mockup_url: string | null;
+    generated_mockup_key: string | null;
+    required_mockup_views: unknown | null;
+    is_completed: Generated<number>;
     status: Generated<string>;
     guest_session_token: string | null;
     created_at: Generated<Timestamp>;
@@ -313,6 +317,9 @@ export type ProductTippingConfig = {
     sync_front_back: Generated<number>;
     allowed_color_ids: unknown | null;
     overlay_assets: unknown | null;
+    logo_config: unknown | null;
+    thickness_min: Generated<number>;
+    thickness_max: Generated<number>;
     is_published: Generated<number>;
     created_at: Generated<Timestamp>;
     updated_at: Timestamp;

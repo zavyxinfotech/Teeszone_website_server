@@ -92,6 +92,51 @@ export interface TippingOverlayAssets {
   };
 }
 
+export interface LogoConfigDTO {
+  logo_enabled: boolean;
+  bg_removal_enabled: boolean;
+  crop_enabled: boolean;
+  allowed_formats: string[];
+  max_resolution_px: number;
+  max_file_size_mb: number;
+  embroidery_enabled: boolean;
+  printing_enabled: boolean;
+}
+
+export const DEFAULT_LOGO_CONFIG: LogoConfigDTO = {
+  logo_enabled: true,
+  bg_removal_enabled: true,
+  crop_enabled: true,
+  allowed_formats: ["PNG", "JPG", "JPEG", "WEBP", "SVG"],
+  max_resolution_px: 8000,
+  max_file_size_mb: 25,
+  embroidery_enabled: true,
+  printing_enabled: true,
+};
+
+function normalizeLogoConfig(raw: unknown): LogoConfigDTO {
+  const src = (raw && typeof raw === "object" ? raw : {}) as Partial<LogoConfigDTO>;
+  return {
+    logo_enabled: src.logo_enabled ?? DEFAULT_LOGO_CONFIG.logo_enabled,
+    bg_removal_enabled: src.bg_removal_enabled ?? DEFAULT_LOGO_CONFIG.bg_removal_enabled,
+    crop_enabled: src.crop_enabled ?? DEFAULT_LOGO_CONFIG.crop_enabled,
+    allowed_formats:
+      Array.isArray(src.allowed_formats) && src.allowed_formats.length > 0
+        ? src.allowed_formats.map((f) => String(f).toUpperCase())
+        : [...DEFAULT_LOGO_CONFIG.allowed_formats],
+    max_resolution_px:
+      Number.isFinite(Number(src.max_resolution_px)) && Number(src.max_resolution_px) >= 256
+        ? Number(src.max_resolution_px)
+        : DEFAULT_LOGO_CONFIG.max_resolution_px,
+    max_file_size_mb:
+      Number.isFinite(Number(src.max_file_size_mb)) && Number(src.max_file_size_mb) >= 1
+        ? Number(src.max_file_size_mb)
+        : DEFAULT_LOGO_CONFIG.max_file_size_mb,
+    embroidery_enabled: src.embroidery_enabled ?? DEFAULT_LOGO_CONFIG.embroidery_enabled,
+    printing_enabled: src.printing_enabled ?? DEFAULT_LOGO_CONFIG.printing_enabled,
+  };
+}
+
 export interface ProductTippingConfigDTO {
   id?: number;
   product_id: string;
@@ -119,6 +164,9 @@ export interface ProductTippingConfigDTO {
   sync_front_back: boolean;
   allowed_color_ids: number[] | null;
   overlay_assets: TippingOverlayAssets;
+  logo_config?: LogoConfigDTO;
+  thickness_min?: number;
+  thickness_max?: number;
   is_published: boolean;
 }
 
@@ -239,6 +287,9 @@ async function serializeProductConfig(
     sync_front_back: Boolean(row.syncFrontBack),
     allowed_color_ids: Array.isArray(row.allowedColorIds) ? row.allowedColorIds : null,
     overlay_assets: resolvedAssets,
+    logo_config: normalizeLogoConfig(row.logoConfig),
+    thickness_min: Number(row.thicknessMin ?? 2),
+    thickness_max: Number(row.thicknessMax ?? 9),
     is_published: Boolean(row.isPublished),
   };
 }
@@ -363,6 +414,11 @@ class TippingService {
         sync_front_back: true,
         allowed_color_ids: null,
         overlay_assets: {},
+        logo_config: productCfgRow?.logoConfig
+          ? normalizeLogoConfig(productCfgRow.logoConfig)
+          : { ...DEFAULT_LOGO_CONFIG },
+        thickness_min: Number(productCfgRow?.thicknessMin ?? 2),
+        thickness_max: Number(productCfgRow?.thicknessMax ?? 9),
         is_published: true,
       };
     }
@@ -429,8 +485,12 @@ class TippingService {
       }
       if (area.thickness !== undefined) {
         const t = Number(area.thickness);
-        if (!Number.isFinite(t) || t < 1 || t > 12) {
-          throw new BadRequestException({ message: "Tipping thickness must be between 1 and 12" });
+        const minT = Number(productConfig.thickness_min ?? 1);
+        const maxT = Number(productConfig.thickness_max ?? 12);
+        if (!Number.isFinite(t) || t < Math.min(1, minT) || t > Math.max(12, maxT)) {
+          throw new BadRequestException({
+            message: `Tipping thickness must be between ${minT} and ${maxT}`,
+          });
         }
       }
       if (area.spacing !== undefined) {
@@ -621,6 +681,9 @@ class TippingService {
           sync_front_back: true,
           allowed_color_ids: null,
           overlay_assets: {},
+          logo_config: { ...DEFAULT_LOGO_CONFIG },
+          thickness_min: 2,
+          thickness_max: 9,
           is_published: true,
         });
       }
@@ -666,6 +729,11 @@ class TippingService {
         ...(input.overlay_assets !== undefined
           ? { overlayAssets: input.overlay_assets as unknown as Prisma.InputJsonValue }
           : {}),
+        ...(input.logo_config !== undefined
+          ? { logoConfig: normalizeLogoConfig(input.logo_config) as unknown as Prisma.InputJsonValue }
+          : {}),
+        ...(input.thickness_min !== undefined ? { thicknessMin: input.thickness_min } : {}),
+        ...(input.thickness_max !== undefined ? { thicknessMax: input.thickness_max } : {}),
         ...(input.is_published !== undefined ? { isPublished: input.is_published } : {}),
       },
       create: {
@@ -696,6 +764,11 @@ class TippingService {
         ...(input.overlay_assets !== undefined
           ? { overlayAssets: input.overlay_assets as unknown as Prisma.InputJsonValue }
           : {}),
+        ...(input.logo_config !== undefined
+          ? { logoConfig: normalizeLogoConfig(input.logo_config) as unknown as Prisma.InputJsonValue }
+          : {}),
+        thicknessMin: input.thickness_min ?? 2,
+        thicknessMax: input.thickness_max ?? 9,
         isPublished: input.is_published ?? true,
       },
     });

@@ -99,6 +99,10 @@ function serializeDraft(draft: any, includeGuestSecret = false) {
     frontPreviewKey: draft.frontPreviewKey || null,
     backPreviewUrl: draft.backPreviewUrl || null,
     backPreviewKey: draft.backPreviewKey || null,
+    generatedMockupUrl: draft.generatedMockupUrl || null,
+    generatedMockupKey: draft.generatedMockupKey || null,
+    requiredMockupViews: draft.requiredMockupViews || null,
+    isCompleted: Boolean(draft.isCompleted),
     status: draft.status,
     ...(includeGuestSecret && draft.guestSessionToken
       ? { guestSecret: draft.guestSessionToken }
@@ -609,6 +613,16 @@ class CustomizationDraftsController {
               b.backPreviewUrl !== undefined ? b.backPreviewUrl : existing.backPreviewUrl,
             backPreviewKey:
               b.backPreviewKey !== undefined ? b.backPreviewKey : existing.backPreviewKey,
+            generatedMockupUrl:
+              b.generatedMockupUrl !== undefined ? b.generatedMockupUrl : existing.generatedMockupUrl,
+            generatedMockupKey:
+              b.generatedMockupKey !== undefined ? b.generatedMockupKey : existing.generatedMockupKey,
+            requiredMockupViews:
+              b.requiredMockupViews !== undefined ? b.requiredMockupViews : existing.requiredMockupViews,
+            isCompleted:
+              b.isCompleted !== undefined
+                ? Boolean(b.isCompleted)
+                : Boolean(existing.isCompleted),
             status: b.status || (userId ? "SAVED" : existing.status),
             expiresAt,
           },
@@ -620,7 +634,7 @@ class CustomizationDraftsController {
             logger.warn({ err, draftUuid: updated.draftUuid }, "Failed to save customization_view_data");
           });
 
-        if (userId) {
+        if (userId && updated.isCompleted) {
           await syncUserCustomDesignFromDraft(userId, updated);
         }
 
@@ -656,6 +670,11 @@ class CustomizationDraftsController {
           frontPreviewKey: b.frontPreviewKey || extractS3Key(b.frontPreviewUrl || "") || null,
           backPreviewUrl: b.backPreviewUrl || null,
           backPreviewKey: b.backPreviewKey || extractS3Key(b.backPreviewUrl || "") || null,
+          generatedMockupUrl: b.generatedMockupUrl || null,
+          generatedMockupKey:
+            b.generatedMockupKey || extractS3Key(b.generatedMockupUrl || "") || null,
+          requiredMockupViews: b.requiredMockupViews || null,
+          isCompleted: Boolean(b.isCompleted ?? b.customizationData?.isCompleted),
           status: b.status || (userId ? "SAVED" : "GUEST_DRAFT"),
           guestSessionToken,
           expiresAt,
@@ -668,7 +687,7 @@ class CustomizationDraftsController {
           logger.warn({ err, draftUuid: created.draftUuid }, "Failed to save customization_view_data");
         });
 
-      if (userId) {
+      if (userId && created.isCompleted) {
         await syncUserCustomDesignFromDraft(userId, created);
       }
 
@@ -730,6 +749,10 @@ class CustomizationDraftsController {
           ...(b.frontPreviewKey !== undefined ? { frontPreviewKey: b.frontPreviewKey } : {}),
           ...(b.backPreviewUrl !== undefined ? { backPreviewUrl: b.backPreviewUrl } : {}),
           ...(b.backPreviewKey !== undefined ? { backPreviewKey: b.backPreviewKey } : {}),
+          ...(b.generatedMockupUrl !== undefined ? { generatedMockupUrl: b.generatedMockupUrl } : {}),
+          ...(b.generatedMockupKey !== undefined ? { generatedMockupKey: b.generatedMockupKey } : {}),
+          ...(b.requiredMockupViews !== undefined ? { requiredMockupViews: b.requiredMockupViews } : {}),
+          ...(b.isCompleted !== undefined ? { isCompleted: Boolean(b.isCompleted) } : {}),
           ...(b.status !== undefined ? { status: b.status } : {}),
           expiresAt,
         },
@@ -741,7 +764,7 @@ class CustomizationDraftsController {
           logger.warn({ err, draftUuid: updated.draftUuid }, "Failed to save customization_view_data");
         });
 
-      if (userId) {
+      if (userId && updated.isCompleted) {
         await syncUserCustomDesignFromDraft(userId, updated);
       }
 

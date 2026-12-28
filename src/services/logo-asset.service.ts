@@ -244,6 +244,7 @@ class LogoAssetService {
       if (
         !params.force &&
         assetRecord.backgroundRemoved &&
+        assetRecord.processingStatus === "BACKGROUND_REMOVED_V2" &&
         assetRecord.processedS3Key &&
         !assetRecord.processedS3Key.startsWith("local-pending/") &&
         isS3Configured()
@@ -324,7 +325,7 @@ class LogoAssetService {
         data: {
           processedS3Key,
           backgroundRemoved: true,
-          processingStatus: "BACKGROUND_REMOVED",
+          processingStatus: "BACKGROUND_REMOVED_V2",
         },
       });
     }

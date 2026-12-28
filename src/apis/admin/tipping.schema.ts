@@ -100,6 +100,9 @@ export const adminUpsertProductTippingSchema = {
     allowed_color_ids: z.array(z.number().int()).nullable().optional(),
     geometry_config: z.record(z.any()).optional(),
     overlay_assets: z.record(z.any()).optional(),
+    logo_config: z.record(z.any()).optional(),
+    thickness_min: z.coerce.number().min(1).max(12).optional(),
+    thickness_max: z.coerce.number().min(1).max(12).optional(),
     is_published: z.boolean().optional(),
   }),
 };

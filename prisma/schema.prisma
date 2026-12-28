@@ -510,6 +510,10 @@ model CustomizationDraft {
   frontPreviewKey    String?  @map("front_preview_key") @db.VarChar(255)
   backPreviewUrl     String?  @map("back_preview_url") @db.LongText
   backPreviewKey     String?  @map("back_preview_key") @db.VarChar(255)
+  generatedMockupUrl String?  @map("generated_mockup_url") @db.LongText
+  generatedMockupKey String?  @map("generated_mockup_key") @db.VarChar(255)
+  requiredMockupViews Json?   @map("required_mockup_views")
+  isCompleted        Boolean  @default(false) @map("is_completed")
   status             String   @default("GUEST_DRAFT") @db.VarChar(32)
   guestSessionToken  String?  @map("guest_session_token") @db.VarChar(191)
   createdAt          DateTime @default(now()) @map("created_at")
@@ -689,6 +693,9 @@ model ProductTippingConfig {
   syncFrontBack             Boolean  @default(true) @map("sync_front_back")
   allowedColorIds           Json?    @map("allowed_color_ids")
   overlayAssets             Json?    @map("overlay_assets")
+  logoConfig                Json?    @map("logo_config")
+  thicknessMin              Float    @default(2.0) @map("thickness_min")
+  thicknessMax              Float    @default(9.0) @map("thickness_max")
   isPublished               Boolean  @default(true) @map("is_published")
   createdAt                 DateTime @default(now()) @map("created_at")
   updatedAt                 DateTime @updatedAt @map("updated_at")

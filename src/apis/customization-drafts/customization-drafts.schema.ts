@@ -19,6 +19,10 @@ export const upsertDraftSchema = {
     frontPreviewKey: z.string().max(255).optional().nullable(),
     backPreviewUrl: z.string().optional().nullable(),
     backPreviewKey: z.string().max(255).optional().nullable(),
+    generatedMockupUrl: z.string().optional().nullable(),
+    generatedMockupKey: z.string().max(255).optional().nullable(),
+    requiredMockupViews: z.array(z.string()).optional().nullable(),
+    isCompleted: z.boolean().optional(),
     status: z.enum(["GUEST_DRAFT", "SAVED", "CART", "ORDERED"]).optional(),
   }),
 };
@@ -44,6 +48,10 @@ export const updateDraftSchema = {
     frontPreviewKey: z.string().max(255).optional().nullable(),
     backPreviewUrl: z.string().optional().nullable(),
     backPreviewKey: z.string().max(255).optional().nullable(),
+    generatedMockupUrl: z.string().optional().nullable(),
+    generatedMockupKey: z.string().max(255).optional().nullable(),
+    requiredMockupViews: z.array(z.string()).optional().nullable(),
+    isCompleted: z.boolean().optional(),
     status: z.enum(["GUEST_DRAFT", "SAVED", "CART", "ORDERED"]).optional(),
   }),
 };
