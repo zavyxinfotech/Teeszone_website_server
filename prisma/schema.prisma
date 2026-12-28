@@ -646,6 +646,9 @@ model TippingGlobalSetting {
   defaultLeftSleeveColor    String   @default("#FFFFFF") @map("default_left_sleeve_color") @db.VarChar(7)
   defaultRightSleeveColor   String   @default("#FFFFFF") @map("default_right_sleeve_color") @db.VarChar(7)
   defaultConfigJson         Json?    @map("default_config_json")
+  embroideryEnabled         Boolean  @default(true) @map("embroidery_enabled")
+  embroideryMinQty          Int      @default(100) @map("embroidery_min_qty")
+  sharedMockupConfig        Json?    @map("shared_mockup_config")
   updatedAt                 DateTime @updatedAt @map("updated_at")
 
   @@map("tipping_settings")
@@ -694,6 +697,8 @@ model ProductTippingConfig {
   allowedColorIds           Json?    @map("allowed_color_ids")
   overlayAssets             Json?    @map("overlay_assets")
   logoConfig                Json?    @map("logo_config")
+  embroideryMinQtyOverride  Int?     @map("embroidery_min_qty_override")
+  mockupOverrideConfig      Json?    @map("mockup_override_config")
   thicknessMin              Float    @default(2.0) @map("thickness_min")
   thicknessMax              Float    @default(9.0) @map("thickness_max")
   isPublished               Boolean  @default(true) @map("is_published")
@@ -794,4 +799,23 @@ model ProductionVideo {
   @@index([displayOrder])
   @@index([isActive])
   @@map("production_videos")
+}
+
+model CustomizationFont {
+  id            BigInt   @id @default(autoincrement())
+  fontName      String   @unique @map("font_name") @db.VarChar(120)
+  category      String   @default("Sans-serif") @db.VarChar(40)
+  cssStack      String   @map("css_stack") @db.VarChar(255)
+  fontSource    String   @default("google") @map("font_source") @db.VarChar(32)
+  googleFamily  String?  @map("google_family") @db.VarChar(180)
+  fontFileUrl   String?  @map("font_file_url") @db.VarChar(500)
+  previewSample String?  @map("preview_sample") @db.VarChar(120)
+  displayOrder  Int      @default(0) @map("display_order")
+  isActive      Boolean  @default(true) @map("is_active")
+  isDeleted     Boolean  @default(false) @map("is_deleted")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@index([isActive, isDeleted, category, displayOrder], map: "idx_customization_fonts_lookup")
+  @@map("customization_fonts")
 }

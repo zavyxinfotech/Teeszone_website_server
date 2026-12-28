@@ -52,11 +52,25 @@ class CartController {
       const userId = req.authUser!.userId;
       const { items } = (req.body || {}) as any;
 
+      const qtyByGroup = new Map<string, number>();
+      for (const item of items || []) {
+        const gKey = String(item?.draftUuid || item?.slug || "");
+        qtyByGroup.set(gKey, (qtyByGroup.get(gKey) || 0) + Math.max(0, Number(item?.qty) || 0));
+      }
+
       for (const item of items || []) {
         if (item?.customDesign?.tipping) {
           await tippingService.validateCustomerTippingPayload(
             item.customDesign.tipping,
             item.slug
+          );
+        }
+        if (item?.customDesign) {
+          const gKey = String(item?.draftUuid || item?.slug || "");
+          await tippingService.validateEmbroiderySelection(
+            item.slug,
+            item.customDesign,
+            qtyByGroup.get(gKey) || Number(item.qty) || 0
           );
         }
       }

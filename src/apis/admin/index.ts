@@ -14,6 +14,13 @@ import {
 } from "./logo-colors.schema";
 import tshirtColorsController from "./tshirt-colors.controller";
 import tippingController from "./tipping.controller";
+import fontsController from "./fonts.controller";
+import {
+  adminCreateFontSchema,
+  adminDeleteFontSchema,
+  adminToggleFontStatusSchema,
+  adminUpdateFontSchema,
+} from "./fonts.schema";
 import {
   adminCreateTippingColorSchema,
   adminDeleteTippingColorSchema,
@@ -199,9 +206,59 @@ export default async (fastify: FastifyInstance) => {
       preHandler: [authMiddleware, adminMiddleware],
       handler: tippingController.uploadProductAsset,
     },
+    {
+      url: "/tipping/embroidery/apply-global",
+      method: API_METHODS.POST,
+      preHandler: [authMiddleware, adminMiddleware],
+      handler: tippingController.applyGlobalEmbroideryAll,
+    },
+    {
+      url: "/tipping/mockup-models/:scope",
+      method: API_METHODS.POST,
+      preHandler: [authMiddleware, adminMiddleware],
+      handler: tippingController.uploadMockupModelAsset,
+    },
   ];
 
-  for (const route of [...logoColorRoutes, ...tshirtColorRoutes, ...tippingRoutes]) {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const fontRoutes: IRouteOptions<any>[] = [
+    {
+      url: "/customization-fonts",
+      method: API_METHODS.GET,
+      preHandler: [authMiddleware, adminMiddleware],
+      handler: fontsController.listAll,
+    },
+    {
+      url: "/customization-fonts",
+      method: API_METHODS.POST,
+      schema: adminCreateFontSchema,
+      preHandler: [authMiddleware, adminMiddleware],
+      handler: fontsController.create,
+    },
+    {
+      url: "/customization-fonts/:id",
+      method: API_METHODS.PUT,
+      schema: adminUpdateFontSchema,
+      preHandler: [authMiddleware, adminMiddleware],
+      handler: fontsController.update,
+    },
+    {
+      url: "/customization-fonts/:id/status",
+      method: API_METHODS.PATCH,
+      schema: adminToggleFontStatusSchema,
+      preHandler: [authMiddleware, adminMiddleware],
+      handler: fontsController.toggleStatus,
+    },
+    {
+      url: "/customization-fonts/:id",
+      method: API_METHODS.DELETE,
+      schema: adminDeleteFontSchema,
+      preHandler: [authMiddleware, adminMiddleware],
+      handler: fontsController.remove,
+    },
+  ];
+
+  for (const route of [...logoColorRoutes, ...tshirtColorRoutes, ...tippingRoutes, ...fontRoutes]) {
     fastify.route(route as unknown as RouteOptions);
   }
 };

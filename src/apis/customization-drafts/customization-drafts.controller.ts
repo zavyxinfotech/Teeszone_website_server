@@ -570,6 +570,12 @@ class CustomizationDraftsController {
           b.productId || b.productSlug
         );
       }
+      if (b.customizationData) {
+        await tippingService.validateEmbroiderySelection(
+          b.productId || b.productSlug,
+          b.customizationData
+        );
+      }
       const draftUuid = (b.draftUuid && String(b.draftUuid).trim()) || crypto.randomUUID();
 
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -722,6 +728,12 @@ class CustomizationDraftsController {
         await tippingService.validateCustomerTippingPayload(
           b.customizationData.tipping,
           b.productId || b.productSlug || existing.productId || existing.productSlug
+        );
+      }
+      if (b.customizationData) {
+        await tippingService.validateEmbroiderySelection(
+          b.productId || b.productSlug || existing.productId || existing.productSlug,
+          b.customizationData
         );
       }
 

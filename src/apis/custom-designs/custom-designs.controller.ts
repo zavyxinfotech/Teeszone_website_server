@@ -3,6 +3,7 @@ import crypto from "crypto";
 import { fmt } from "../../config";
 import { captureRequestError } from "../../utils/error-tracking";
 import client from "../../utils/prisma";
+import tippingService from "../../services/tipping.service";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const sendError = (reply: FastifyReply, error: any) => {
@@ -47,6 +48,17 @@ class CustomDesignsController {
     try {
       const userId = req.authUser!.userId;
       const b = (req.body || {}) as any;
+
+      await tippingService.validateEmbroiderySelection(b.productId || b.productSlug, {
+        printType: b.printType,
+        frontElements: b.frontElements,
+        backElements: b.backElements,
+        leftElements: b.customizationData?.leftElements,
+        rightElements: b.customizationData?.rightElements,
+        customization: b.customizationData?.customization,
+        selectedSizesQty: b.customizationData?.selectedSizesQty,
+        isCompleted: true,
+      });
 
       // Upsert user design by slug
       // eslint-disable-next-line @typescript-eslint/no-explicit-any

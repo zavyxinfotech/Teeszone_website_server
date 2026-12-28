@@ -10,6 +10,7 @@ import {
   upsertCustomizationModel,
 } from "../../services/customization.service";
 import logger from "../../utils/logger";
+import customizationFontService from "../../services/customization-font.service";
 
 const sendError = (reply: FastifyReply, error: any) => {
   const formatted = fmt.formatError(error);
@@ -37,6 +38,15 @@ class CustomizationController {
     try {
       const models = await getActiveCustomizationModels();
       reply.status(200).send(fmt.formatResponse(models, "Active customization 3D models retrieved"));
+    } catch (err: any) {
+      sendError(reply, err);
+    }
+  };
+
+  getActiveFonts = async (req: FastifyRequest, reply: FastifyReply) => {
+    try {
+      const fonts = await customizationFontService.listActivePublic();
+      reply.status(200).send(fmt.formatResponse(fonts, "Active customization fonts retrieved"));
     } catch (err: any) {
       sendError(reply, err);
     }

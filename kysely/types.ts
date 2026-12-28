@@ -109,6 +109,21 @@ export type CustomizationDraft = {
     updated_at: Timestamp;
     expires_at: Timestamp;
 };
+export type CustomizationFont = {
+    id: Generated<number>;
+    font_name: string;
+    category: Generated<string>;
+    css_stack: string;
+    font_source: Generated<string>;
+    google_family: string | null;
+    font_file_url: string | null;
+    preview_sample: string | null;
+    display_order: Generated<number>;
+    is_active: Generated<number>;
+    is_deleted: Generated<number>;
+    created_at: Generated<Timestamp>;
+    updated_at: Timestamp;
+};
 export type CustomizationViewData = {
     id: Generated<number>;
     customization_id: string;
@@ -318,6 +333,8 @@ export type ProductTippingConfig = {
     allowed_color_ids: unknown | null;
     overlay_assets: unknown | null;
     logo_config: unknown | null;
+    embroidery_min_qty_override: number | null;
+    mockup_override_config: unknown | null;
     thickness_min: Generated<number>;
     thickness_max: Generated<number>;
     is_published: Generated<number>;
@@ -415,6 +432,9 @@ export type TippingGlobalSetting = {
     default_left_sleeve_color: Generated<string>;
     default_right_sleeve_color: Generated<string>;
     default_config_json: unknown | null;
+    embroidery_enabled: Generated<number>;
+    embroidery_min_qty: Generated<number>;
+    shared_mockup_config: unknown | null;
     updated_at: Timestamp;
 };
 export type TshirtColor = {
@@ -536,6 +556,7 @@ export type DB = {
     customeractivity: CustomerActivity;
     customization_color_model: CustomizationColorModel;
     customization_drafts: CustomizationDraft;
+    customization_fonts: CustomizationFont;
     customization_view_data: CustomizationViewData;
     Enquiry: Enquiry;
     Fabric: Fabric;

@@ -65,6 +65,90 @@ export interface TippingGlobalDTO {
   default_collar_color: string;
   default_left_sleeve_color: string;
   default_right_sleeve_color: string;
+  embroidery_enabled: boolean;
+  embroidery_min_qty: number;
+  shared_mockup_config: SharedMockupConfigDTO;
+}
+
+export interface SharedMockupConfigDTO {
+  use_shared_model_set: boolean;
+  default_color_slug: string;
+  front_model_url: string | null;
+  front_model_key: string | null;
+  back_model_url: string | null;
+  back_model_key: string | null;
+  left_model_url: string | null;
+  left_model_key: string | null;
+  right_model_url: string | null;
+  right_model_key: string | null;
+}
+
+export interface ProductMockupOverrideDTO {
+  use_override: boolean;
+  front_model_url: string | null;
+  front_model_key: string | null;
+  back_model_url: string | null;
+  back_model_key: string | null;
+  left_model_url: string | null;
+  left_model_key: string | null;
+  right_model_url: string | null;
+  right_model_key: string | null;
+}
+
+export const DEFAULT_SHARED_MOCKUP_CONFIG: SharedMockupConfigDTO = {
+  use_shared_model_set: true,
+  default_color_slug: "black",
+  front_model_url: "/customization/tshirts/black/front.png",
+  front_model_key: "teeszone-assets/tshirt-colors/black/front.png",
+  back_model_url: "/customization/tshirts/black/back.png",
+  back_model_key: "teeszone-assets/tshirt-colors/black/back.png",
+  left_model_url: "/customization/tshirts/black/left.png",
+  left_model_key: "teeszone-assets/tshirt-colors/black/left.png",
+  right_model_url: "/customization/tshirts/black/right.png",
+  right_model_key: "teeszone-assets/tshirt-colors/black/right.png",
+};
+
+export const DEFAULT_PRODUCT_MOCKUP_OVERRIDE: ProductMockupOverrideDTO = {
+  use_override: false,
+  front_model_url: null,
+  front_model_key: null,
+  back_model_url: null,
+  back_model_key: null,
+  left_model_url: null,
+  left_model_key: null,
+  right_model_url: null,
+  right_model_key: null,
+};
+
+function normalizeSharedMockupConfig(raw: unknown): SharedMockupConfigDTO {
+  const src = (raw && typeof raw === "object" ? raw : {}) as Partial<SharedMockupConfigDTO>;
+  return {
+    use_shared_model_set: src.use_shared_model_set ?? DEFAULT_SHARED_MOCKUP_CONFIG.use_shared_model_set,
+    default_color_slug: String(src.default_color_slug || DEFAULT_SHARED_MOCKUP_CONFIG.default_color_slug).trim() || "black",
+    front_model_url: src.front_model_url !== undefined ? src.front_model_url : DEFAULT_SHARED_MOCKUP_CONFIG.front_model_url,
+    front_model_key: src.front_model_key !== undefined ? src.front_model_key : DEFAULT_SHARED_MOCKUP_CONFIG.front_model_key,
+    back_model_url: src.back_model_url !== undefined ? src.back_model_url : DEFAULT_SHARED_MOCKUP_CONFIG.back_model_url,
+    back_model_key: src.back_model_key !== undefined ? src.back_model_key : DEFAULT_SHARED_MOCKUP_CONFIG.back_model_key,
+    left_model_url: src.left_model_url !== undefined ? src.left_model_url : DEFAULT_SHARED_MOCKUP_CONFIG.left_model_url,
+    left_model_key: src.left_model_key !== undefined ? src.left_model_key : DEFAULT_SHARED_MOCKUP_CONFIG.left_model_key,
+    right_model_url: src.right_model_url !== undefined ? src.right_model_url : DEFAULT_SHARED_MOCKUP_CONFIG.right_model_url,
+    right_model_key: src.right_model_key !== undefined ? src.right_model_key : DEFAULT_SHARED_MOCKUP_CONFIG.right_model_key,
+  };
+}
+
+function normalizeProductMockupOverride(raw: unknown): ProductMockupOverrideDTO {
+  const src = (raw && typeof raw === "object" ? raw : {}) as Partial<ProductMockupOverrideDTO>;
+  return {
+    use_override: Boolean(src.use_override),
+    front_model_url: src.front_model_url || null,
+    front_model_key: src.front_model_key || null,
+    back_model_url: src.back_model_url || null,
+    back_model_key: src.back_model_key || null,
+    left_model_url: src.left_model_url || null,
+    left_model_key: src.left_model_key || null,
+    right_model_url: src.right_model_url || null,
+    right_model_key: src.right_model_key || null,
+  };
 }
 
 export interface TippingOverlayAssets {
@@ -165,6 +249,8 @@ export interface ProductTippingConfigDTO {
   allowed_color_ids: number[] | null;
   overlay_assets: TippingOverlayAssets;
   logo_config?: LogoConfigDTO;
+  embroidery_min_qty_override?: number | null;
+  mockup_override_config?: ProductMockupOverrideDTO;
   thickness_min?: number;
   thickness_max?: number;
   is_published: boolean;
@@ -210,6 +296,9 @@ function serializeGlobal(row: any): TippingGlobalDTO {
     default_collar_color: row.defaultCollarColor || "#FFFFFF",
     default_left_sleeve_color: row.defaultLeftSleeveColor || "#FFFFFF",
     default_right_sleeve_color: row.defaultRightSleeveColor || "#FFFFFF",
+    embroidery_enabled: row.embroideryEnabled !== undefined ? Boolean(row.embroideryEnabled) : true,
+    embroidery_min_qty: Number(row.embroideryMinQty ?? 100),
+    shared_mockup_config: normalizeSharedMockupConfig(row.sharedMockupConfig),
   };
 }
 
@@ -288,6 +377,11 @@ async function serializeProductConfig(
     allowed_color_ids: Array.isArray(row.allowedColorIds) ? row.allowedColorIds : null,
     overlay_assets: resolvedAssets,
     logo_config: normalizeLogoConfig(row.logoConfig),
+    embroidery_min_qty_override:
+      row.embroideryMinQtyOverride !== null && row.embroideryMinQtyOverride !== undefined
+        ? Number(row.embroideryMinQtyOverride)
+        : null,
+    mockup_override_config: normalizeProductMockupOverride(row.mockupOverrideConfig),
     thickness_min: Number(row.thicknessMin ?? 2),
     thickness_max: Number(row.thicknessMax ?? 9),
     is_published: Boolean(row.isPublished),
@@ -417,6 +511,12 @@ class TippingService {
         logo_config: productCfgRow?.logoConfig
           ? normalizeLogoConfig(productCfgRow.logoConfig)
           : { ...DEFAULT_LOGO_CONFIG },
+        embroidery_min_qty_override:
+          productCfgRow?.embroideryMinQtyOverride !== null &&
+          productCfgRow?.embroideryMinQtyOverride !== undefined
+            ? Number(productCfgRow.embroideryMinQtyOverride)
+            : null,
+        mockup_override_config: normalizeProductMockupOverride(productCfgRow?.mockupOverrideConfig),
         thickness_min: Number(productCfgRow?.thicknessMin ?? 2),
         thickness_max: Number(productCfgRow?.thicknessMax ?? 9),
         is_published: true,
@@ -533,10 +633,104 @@ class TippingService {
         ...(input.default_collar_color !== undefined ? { defaultCollarColor: normalizeHex(input.default_collar_color) } : {}),
         ...(input.default_left_sleeve_color !== undefined ? { defaultLeftSleeveColor: normalizeHex(input.default_left_sleeve_color) } : {}),
         ...(input.default_right_sleeve_color !== undefined ? { defaultRightSleeveColor: normalizeHex(input.default_right_sleeve_color) } : {}),
+        ...(input.embroidery_enabled !== undefined ? { embroideryEnabled: Boolean(input.embroidery_enabled) } : {}),
+        ...(input.embroidery_min_qty !== undefined
+          ? { embroideryMinQty: Math.max(0, Math.trunc(Number(input.embroidery_min_qty))) }
+          : {}),
+        ...(input.shared_mockup_config !== undefined
+          ? {
+              sharedMockupConfig: normalizeSharedMockupConfig(
+                input.shared_mockup_config
+              ) as unknown as Prisma.InputJsonValue,
+            }
+          : {}),
       },
     });
     await invalidateTippingCache();
     return serializeGlobal(updated);
+  }
+
+  async applyGlobalEmbroideryThresholdToAllProducts(): Promise<{ updatedCount: number }> {
+    const res = await client.productTippingConfig.updateMany({
+      data: { embroideryMinQtyOverride: null },
+    });
+    await invalidateTippingCache();
+    return { updatedCount: res.count };
+  }
+
+  async validateEmbroiderySelection(
+    productIdOrSlug: string | null | undefined,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    payload: any,
+    explicitTotalQty?: number
+  ): Promise<void> {
+    if (!payload || typeof payload !== "object") return;
+
+    const layers: Array<Record<string, unknown>> = [];
+    const pushArr = (arr: unknown) => {
+      if (Array.isArray(arr)) {
+        for (const item of arr) {
+          if (item && typeof item === "object") layers.push(item as Record<string, unknown>);
+        }
+      }
+    };
+    pushArr(payload.frontElements);
+    pushArr(payload.backElements);
+    pushArr(payload.leftElements);
+    pushArr(payload.rightElements);
+    if (payload.customization && typeof payload.customization === "object") {
+      const views = (payload.customization as Record<string, any>).views || {};
+      pushArr(views.front?.layers);
+      pushArr(views.back?.layers);
+      pushArr(views.left?.layers);
+      pushArr(views.right?.layers);
+    }
+
+    const hasEmbroideryLayer = layers.some(
+      (l) =>
+        (l.type === "logo" || l.type === "image") &&
+        String(l.printType || "").trim().toLowerCase() === "embroidery"
+    );
+    const hasTopLevelEmbroidery =
+      String(payload.printType || "").trim().toLowerCase() === "embroidery" &&
+      (layers.some((l) => l.type === "logo") || payload.isCompleted === true);
+
+    if (!hasEmbroideryLayer && !hasTopLevelEmbroidery) return;
+
+    // Sum quantity from explicitTotalQty or selectedSizesQty
+    let totalQty = Number.isFinite(Number(explicitTotalQty)) ? Number(explicitTotalQty) : 0;
+    if (!explicitTotalQty && payload.selectedSizesQty && typeof payload.selectedSizesQty === "object") {
+      for (const sizes of Object.values(payload.selectedSizesQty as Record<string, Record<string, number>>)) {
+        if (sizes && typeof sizes === "object") {
+          for (const v of Object.values(sizes)) {
+            totalQty += Math.max(0, Number(v) || 0);
+          }
+        }
+      }
+    }
+
+    const { global, productConfig } = await this.getPublicTippingConfig(productIdOrSlug);
+    const globalEnabled = Boolean(global.embroidery_enabled);
+    const productLogoEnabled = productConfig.logo_config?.embroidery_enabled ?? true;
+    const effectiveThreshold =
+      productConfig.embroidery_min_qty_override !== null &&
+      productConfig.embroidery_min_qty_override !== undefined
+        ? Number(productConfig.embroidery_min_qty_override)
+        : Number(global.embroidery_min_qty ?? 100);
+
+    if (!globalEnabled || !productLogoEnabled) {
+      throw new BadRequestException({
+        message: "Embroidery disabled",
+        description: "Embroidery is currently disabled for this product.",
+      });
+    }
+
+    if (totalQty <= effectiveThreshold) {
+      throw new BadRequestException({
+        message: "Embroidery minimum quantity not met",
+        description: `Embroidery is available only when selected quantity exceeds ${effectiveThreshold} pieces (received ${totalQty}).`,
+      });
+    }
   }
 
   async listColorsAdmin(includeDeleted = false): Promise<TippingColorDTO[]> {
@@ -682,6 +876,8 @@ class TippingService {
           allowed_color_ids: null,
           overlay_assets: {},
           logo_config: { ...DEFAULT_LOGO_CONFIG },
+          embroidery_min_qty_override: null,
+          mockup_override_config: { ...DEFAULT_PRODUCT_MOCKUP_OVERRIDE },
           thickness_min: 2,
           thickness_max: 9,
           is_published: true,
@@ -732,6 +928,21 @@ class TippingService {
         ...(input.logo_config !== undefined
           ? { logoConfig: normalizeLogoConfig(input.logo_config) as unknown as Prisma.InputJsonValue }
           : {}),
+        ...(input.embroidery_min_qty_override !== undefined
+          ? {
+              embroideryMinQtyOverride:
+                input.embroidery_min_qty_override === null
+                  ? null
+                  : Math.max(0, Math.trunc(Number(input.embroidery_min_qty_override))),
+            }
+          : {}),
+        ...(input.mockup_override_config !== undefined
+          ? {
+              mockupOverrideConfig: normalizeProductMockupOverride(
+                input.mockup_override_config
+              ) as unknown as Prisma.InputJsonValue,
+            }
+          : {}),
         ...(input.thickness_min !== undefined ? { thicknessMin: input.thickness_min } : {}),
         ...(input.thickness_max !== undefined ? { thicknessMax: input.thickness_max } : {}),
         ...(input.is_published !== undefined ? { isPublished: input.is_published } : {}),
@@ -767,6 +978,17 @@ class TippingService {
         ...(input.logo_config !== undefined
           ? { logoConfig: normalizeLogoConfig(input.logo_config) as unknown as Prisma.InputJsonValue }
           : {}),
+        embroideryMinQtyOverride:
+          input.embroidery_min_qty_override !== undefined && input.embroidery_min_qty_override !== null
+            ? Math.max(0, Math.trunc(Number(input.embroidery_min_qty_override)))
+            : null,
+        ...(input.mockup_override_config !== undefined
+          ? {
+              mockupOverrideConfig: normalizeProductMockupOverride(
+                input.mockup_override_config
+              ) as unknown as Prisma.InputJsonValue,
+            }
+          : {}),
         thicknessMin: input.thickness_min ?? 2,
         thicknessMax: input.thickness_max ?? 9,
         isPublished: input.is_published ?? true,
@@ -775,6 +997,47 @@ class TippingService {
 
     await invalidateTippingCache();
     return serializeProductConfig(row, product);
+  }
+
+  async uploadSharedMockupModelAsset(
+    scope: "global" | string,
+    viewType: "front" | "back" | "left" | "right",
+    fileBuffer: Buffer,
+    claimedMime = "",
+    fileName = "model.png"
+  ): Promise<{ url: string; s3Key: string }> {
+    const validated = await validateLogoImageBuffer(fileBuffer, claimedMime, fileName);
+    const safeScope = scope === "global" ? "shared" : scope.replace(/[^a-zA-Z0-9_-]+/g, "-");
+    const ext = validated.contentType === "image/webp" ? "webp" : "png";
+    const s3Key = `teeszone-assets/customization-models/${safeScope}/${viewType}-${Date.now()}.${ext}`;
+    if (isS3Configured()) {
+      await uploadPrivateS3Object(s3Key, validated.buffer, validated.contentType, "private, max-age=31536000");
+    }
+    const url = `/api/upload/media/${s3Key}`;
+
+    if (scope === "global") {
+      const current = await this.getGlobalAdmin();
+      const nextShared: SharedMockupConfigDTO = {
+        ...current.shared_mockup_config,
+        [`${viewType}_model_url`]: url,
+        [`${viewType}_model_key`]: s3Key,
+      };
+      await this.updateGlobalAdmin({ shared_mockup_config: nextShared });
+    } else {
+      const product = await this.resolveProduct(scope);
+      if (!product) throw new NotFoundException({ message: "Product not found" });
+      const existing = await client.productTippingConfig.findUnique({ where: { productId: product.id } });
+      const prevOverride = normalizeProductMockupOverride(existing?.mockupOverrideConfig);
+      const nextOverride: ProductMockupOverrideDTO = {
+        ...prevOverride,
+        use_override: true,
+        [`${viewType}_model_url`]: url,
+        [`${viewType}_model_key`]: s3Key,
+      };
+      await this.upsertProductConfigAdmin(product.id, { mockup_override_config: nextOverride });
+    }
+
+    return { url, s3Key };
   }
 
   async uploadProductMaskAsset(

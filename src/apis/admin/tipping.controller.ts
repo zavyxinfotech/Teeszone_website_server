@@ -175,6 +175,66 @@ class AdminTippingController {
       sendError(reply, error);
     }
   };
+
+  applyGlobalEmbroideryAll = async (req: FastifyRequest, reply: FastifyReply) => {
+    try {
+      const result = await tippingService.applyGlobalEmbroideryThresholdToAllProducts();
+      return reply
+        .status(200)
+        .send(fmt.formatResponse(result, "Applied global embroidery threshold to all products"));
+    } catch (error) {
+      captureRequestError(error, req);
+      sendError(reply, error);
+    }
+  };
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  uploadMockupModelAsset = async (req: FastifyRequest<any>, reply: FastifyReply) => {
+    try {
+      const { scope } = req.params as { scope: string };
+      const body = (req.body || {}) as Record<string, any>;
+      const viewType = String(body?.viewType?.value || body?.viewType || "").trim() as
+        | "front"
+        | "back"
+        | "left"
+        | "right";
+
+      if (!["front", "back", "left", "right"].includes(viewType)) {
+        throw new BadRequestException({ message: "Invalid viewType (front, back, left, right)" });
+      }
+
+      let fileBuffer: Buffer | null = null;
+      let claimedMime = "";
+      let fileName = `${viewType}-model.png`;
+
+      const multipartFile = body?.file as MultipartFile | undefined;
+      if (multipartFile && typeof multipartFile.toBuffer === "function") {
+        claimedMime = multipartFile.mimetype || "";
+        fileName = multipartFile.filename || fileName;
+        fileBuffer = await multipartFile.toBuffer();
+      } else if (typeof body?.dataUrl === "string" && body.dataUrl.startsWith("data:")) {
+        const parsed = parseImageDataUrl(body.dataUrl);
+        claimedMime = parsed.mime;
+        fileBuffer = parsed.buffer;
+      }
+
+      if (!fileBuffer || fileBuffer.length === 0) {
+        throw new BadRequestException({ message: "Model mockup image file is required" });
+      }
+
+      const uploaded = await tippingService.uploadSharedMockupModelAsset(
+        scope,
+        viewType,
+        fileBuffer,
+        claimedMime,
+        fileName
+      );
+      return reply.status(200).send(fmt.formatResponse(uploaded, "Shared model mockup uploaded"));
+    } catch (error) {
+      captureRequestError(error, req);
+      sendError(reply, error);
+    }
+  };
 }
 
 export default new AdminTippingController();

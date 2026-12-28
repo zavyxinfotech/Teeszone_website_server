@@ -19,6 +19,12 @@ const routes: IRouteOptions<any>[] = [
     schema: getCustomizationModelsSchema,
     handler: customizationController.getActive,
   },
+  // Public route to get active customization fonts
+  {
+    url: "/fonts",
+    method: API_METHODS.GET,
+    handler: customizationController.getActiveFonts,
+  },
   // Admin list all models
   {
     url: "/admin/3d-models",

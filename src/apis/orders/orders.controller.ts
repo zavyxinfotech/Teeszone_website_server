@@ -3,6 +3,7 @@ import crypto from "crypto";
 import { fmt } from "../../config";
 import { captureRequestError } from "../../utils/error-tracking";
 import client from "../../utils/prisma";
+import tippingService from "../../services/tipping.service";
 import { sendOrderPlacedNotification } from "../../services/email.service";
 import { sendOrderWhatsAppAlert } from "../../services/whatsapp.service";
 
@@ -33,6 +34,23 @@ class OrdersController {
     try {
       const userId = req.authUser?.userId || null;
       const b = (req.body || {}) as any;
+
+      const orderItems = Array.isArray(b.items) ? b.items : [];
+      const qtyByGroup = new Map<string, number>();
+      for (const it of orderItems) {
+        const gKey = String(it?.draftUuid || it?.customDesign?.draftUuid || it?.slug || it?.productId || "");
+        qtyByGroup.set(gKey, (qtyByGroup.get(gKey) || 0) + Math.max(0, Number(it?.qty || it?.quantity) || 0));
+      }
+      for (const it of orderItems) {
+        if (it?.customDesign) {
+          const gKey = String(it?.draftUuid || it?.customDesign?.draftUuid || it?.slug || it?.productId || "");
+          await tippingService.validateEmbroiderySelection(
+            it.slug || it.productId,
+            it.customDesign,
+            qtyByGroup.get(gKey) || Number(it?.qty || it?.quantity) || 0
+          );
+        }
+      }
 
       // Prevent duplicate order creation if paymentId is already recorded
       if (b.razorpayPaymentId) {

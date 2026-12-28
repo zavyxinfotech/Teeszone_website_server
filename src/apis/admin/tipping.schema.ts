@@ -29,6 +29,9 @@ export const adminUpdateGlobalTippingSchema = {
     default_collar_color: hexSchema.optional(),
     default_left_sleeve_color: hexSchema.optional(),
     default_right_sleeve_color: hexSchema.optional(),
+    embroidery_enabled: z.boolean().optional(),
+    embroidery_min_qty: z.coerce.number().int().min(0).max(100000).optional(),
+    shared_mockup_config: z.record(z.any()).optional(),
   }),
 };
 
@@ -101,6 +104,8 @@ export const adminUpsertProductTippingSchema = {
     geometry_config: z.record(z.any()).optional(),
     overlay_assets: z.record(z.any()).optional(),
     logo_config: z.record(z.any()).optional(),
+    embroidery_min_qty_override: z.coerce.number().int().min(0).max(100000).nullable().optional(),
+    mockup_override_config: z.record(z.any()).optional(),
     thickness_min: z.coerce.number().min(1).max(12).optional(),
     thickness_max: z.coerce.number().min(1).max(12).optional(),
     is_published: z.boolean().optional(),
