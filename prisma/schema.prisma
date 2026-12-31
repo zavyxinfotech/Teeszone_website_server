@@ -352,6 +352,7 @@ model User {
   passwordHash String? // null until the user sets one (Google-only accounts)
   googleId     String?   @unique // Google `sub`, set on first Google sign-in
   role         Role      @default(CUSTOMER)
+  emailMarketingOptOut Boolean @default(false) @map("email_marketing_opt_out")
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
   deletedAt    DateTime?
@@ -360,10 +361,12 @@ model User {
   resetTokens         PasswordResetToken[]
   likes               ProductLike[]
   cartItems           UserCartItem[]
+  customerCarts       CustomerCart[]
   customDesigns       UserCustomDesign[]
   customizationDrafts CustomizationDraft[]
-  logoAssets          LogoAsset[]
-  orders              UserOrder[]
+  logoAssets            LogoAsset[]
+  orders                UserOrder[]
+  customizationRequests CustomizationRequest[]
 }
 
 model PasswordResetToken {
@@ -455,33 +458,45 @@ model UserCartItem {
 }
 
 model UserCustomDesign {
-  id                  String   @id @default(uuid()) @db.VarChar(191)
-  userId              String   @db.VarChar(191)
-  draftUuid           String?  @db.VarChar(191)
-  productId           String?  @db.VarChar(191)
-  productSlug         String   @db.VarChar(191)
-  productName         String   @db.VarChar(512)
-  colorName           String   @db.VarChar(100)
-  colorHex            String?  @db.VarChar(32)
-  companyName         String?  @db.VarChar(255)
-  logoUrl             String?  @db.LongText
-  logoName            String?  @db.VarChar(255)
-  originalLogoUrl     String?  @db.LongText
-  croppedLogoUrl      String?  @db.LongText
-  frontLogoUrl        String?  @db.LongText
-  backLogoUrl         String?  @db.LongText
-  frontPreviewUrl     String?  @db.LongText
-  backPreviewUrl      String?  @db.LongText
-  frontPositionPreset String?  @db.VarChar(50)
-  backPositionPreset  String?  @db.VarChar(50)
-  printLocation       String?  @db.VarChar(100)
-  printType           String?  @db.VarChar(50)
+  id                  String    @id @default(uuid()) @db.VarChar(191)
+  userId              String    @db.VarChar(191)
+  draftUuid           String?   @db.VarChar(191)
+  productId           String?   @db.VarChar(191)
+  productSlug         String    @db.VarChar(191)
+  productName         String    @db.VarChar(512)
+  colorName           String    @db.VarChar(100)
+  colorHex            String?   @db.VarChar(32)
+  companyName         String?   @db.VarChar(255)
+  logoUrl             String?   @db.LongText
+  logoName            String?   @db.VarChar(255)
+  originalLogoUrl     String?   @db.LongText
+  bgRemovedLogoUrl    String?   @map("bg_removed_logo_url") @db.LongText
+  croppedLogoUrl      String?   @db.LongText
+  frontLogoUrl        String?   @db.LongText
+  backLogoUrl         String?   @db.LongText
+  leftLogoUrl         String?   @map("left_logo_url") @db.LongText
+  rightLogoUrl        String?   @map("right_logo_url") @db.LongText
+  frontPreviewUrl     String?   @db.LongText
+  backPreviewUrl      String?   @db.LongText
+  leftPreviewUrl      String?   @map("left_preview_url") @db.LongText
+  rightPreviewUrl     String?   @map("right_preview_url") @db.LongText
+  generatedMockupUrl  String?   @map("generated_mockup_url") @db.LongText
+  frontPositionPreset String?   @db.VarChar(50)
+  backPositionPreset  String?   @db.VarChar(50)
+  printLocation       String?   @db.VarChar(100)
+  printType           String?   @db.VarChar(50)
+  selectedColors      Json?     @map("selected_colors")
   frontElements       Json?
   backElements        Json?
+  leftElements        Json?     @map("left_elements")
+  rightElements       Json?     @map("right_elements")
+  tippingConfig       Json?     @map("tipping_config")
   customizationData   Json?
-  embroideryNotes     String?  @db.Text
-  createdAt           DateTime @default(now())
-  updatedAt           DateTime @updatedAt
+  embroideryNotes     String?   @db.Text
+  downloadCount       Int       @default(0) @map("download_count")
+  lastDownloadedAt    DateTime? @map("last_downloaded_at")
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -492,42 +507,71 @@ model UserCustomDesign {
 }
 
 model CustomizationDraft {
-  id                 String   @id @default(uuid()) @db.VarChar(191)
-  draftUuid          String   @unique @map("draft_uuid") @db.VarChar(191)
-  userId             String?  @map("user_id") @db.VarChar(191)
-  productId          String?  @map("product_id") @db.VarChar(191)
-  productSlug        String   @map("product_slug") @db.VarChar(191)
-  productName        String   @map("product_name") @db.VarChar(512)
-  productVariantId   String?  @map("product_variant_id") @db.VarChar(191)
-  colorName          String?  @map("color_name") @db.VarChar(100)
-  colorHex           String?  @map("color_hex") @db.VarChar(32)
-  customizationData  Json     @map("customization_data")
-  originalLogoUrl    String?  @map("original_logo_url") @db.LongText
-  originalLogoKey    String?  @map("original_logo_key") @db.VarChar(255)
-  croppedLogoUrl     String?  @map("cropped_logo_url") @db.LongText
-  croppedLogoKey     String?  @map("cropped_logo_key") @db.VarChar(255)
-  frontPreviewUrl    String?  @map("front_preview_url") @db.LongText
-  frontPreviewKey    String?  @map("front_preview_key") @db.VarChar(255)
-  backPreviewUrl     String?  @map("back_preview_url") @db.LongText
-  backPreviewKey     String?  @map("back_preview_key") @db.VarChar(255)
-  generatedMockupUrl String?  @map("generated_mockup_url") @db.LongText
-  generatedMockupKey String?  @map("generated_mockup_key") @db.VarChar(255)
-  requiredMockupViews Json?   @map("required_mockup_views")
-  isCompleted        Boolean  @default(false) @map("is_completed")
-  status             String   @default("GUEST_DRAFT") @db.VarChar(32)
-  guestSessionToken  String?  @map("guest_session_token") @db.VarChar(191)
-  createdAt          DateTime @default(now()) @map("created_at")
-  updatedAt          DateTime @updatedAt @map("updated_at")
-  expiresAt          DateTime @map("expires_at")
+  id                  String    @id @default(uuid()) @db.VarChar(191)
+  draftUuid           String    @unique @map("draft_uuid") @db.VarChar(191)
+  userId              String?   @map("user_id") @db.VarChar(191)
+  productId           String?   @map("product_id") @db.VarChar(191)
+  productSlug         String    @map("product_slug") @db.VarChar(191)
+  productName         String    @map("product_name") @db.VarChar(512)
+  productVariantId    String?   @map("product_variant_id") @db.VarChar(191)
+  colorName           String?   @map("color_name") @db.VarChar(100)
+  colorHex            String?   @map("color_hex") @db.VarChar(32)
+  selectedColors      Json?     @map("selected_colors")
+  printType           String?   @map("print_type") @db.VarChar(32)
+  customizationData   Json      @map("customization_data")
+  originalLogoUrl     String?   @map("original_logo_url") @db.LongText
+  originalLogoKey     String?   @map("original_logo_key") @db.VarChar(255)
+  bgRemovedLogoUrl    String?   @map("bg_removed_logo_url") @db.LongText
+  bgRemovedLogoKey    String?   @map("bg_removed_logo_key") @db.VarChar(255)
+  croppedLogoUrl      String?   @map("cropped_logo_url") @db.LongText
+  croppedLogoKey      String?   @map("cropped_logo_key") @db.VarChar(255)
+  frontPreviewUrl     String?   @map("front_preview_url") @db.LongText
+  frontPreviewKey     String?   @map("front_preview_key") @db.VarChar(255)
+  backPreviewUrl      String?   @map("back_preview_url") @db.LongText
+  backPreviewKey      String?   @map("back_preview_key") @db.VarChar(255)
+  leftPreviewUrl      String?   @map("left_preview_url") @db.LongText
+  leftPreviewKey      String?   @map("left_preview_key") @db.VarChar(255)
+  rightPreviewUrl     String?   @map("right_preview_url") @db.LongText
+  rightPreviewKey     String?   @map("right_preview_key") @db.VarChar(255)
+  generatedMockupUrl  String?   @map("generated_mockup_url") @db.LongText
+  generatedMockupKey  String?   @map("generated_mockup_key") @db.VarChar(255)
+  requiredMockupViews Json?     @map("required_mockup_views")
+  isCompleted         Boolean   @default(false) @map("is_completed")
+  status              String    @default("GUEST_DRAFT") @db.VarChar(32)
+  guestSessionToken   String?   @map("guest_session_token") @db.VarChar(191)
+  downloadCount       Int       @default(0) @map("download_count")
+  lastDownloadedAt    DateTime? @map("last_downloaded_at")
+  createdAt           DateTime  @default(now()) @map("created_at")
+  updatedAt           DateTime  @updatedAt @map("updated_at")
+  expiresAt           DateTime  @map("expires_at")
 
   user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   @@index([userId])
   @@index([productSlug])
   @@index([status])
+  @@index([isCompleted])
   @@index([expiresAt])
   @@index([userId, productSlug])
   @@map("customization_drafts")
+}
+
+model MockupDownloadLog {
+  id          String   @id @default(uuid()) @db.VarChar(191)
+  userId      String   @map("user_id") @db.VarChar(191)
+  draftUuid   String   @map("draft_uuid") @db.VarChar(191)
+  productId   String?  @map("product_id") @db.VarChar(191)
+  productSlug String   @map("product_slug") @db.VarChar(191)
+  productName String   @map("product_name") @db.VarChar(512)
+  viewType    String   @default("combined") @map("view_type") @db.VarChar(32)
+  mockupUrl   String?  @map("mockup_url") @db.LongText
+  mockupKey   String?  @map("mockup_key") @db.VarChar(255)
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@index([draftUuid])
+  @@index([createdAt])
+  @@map("mockup_download_logs")
 }
 
 model LogoColor {
@@ -741,6 +785,10 @@ model UserOrder {
   razorpayOrderId   String?  @db.VarChar(191)
   razorpayPaymentId String?  @db.VarChar(191)
   amount            Int
+  baseSubtotal      Int?     @map("base_subtotal")
+  extraSizeCharge   Int      @default(0) @map("extra_size_charge")
+  paymentVerified   Boolean  @default(false) @map("payment_verified")
+  convertedFromCartId String? @map("converted_from_cart_id") @db.VarChar(191)
   currency          String   @default("INR") @db.VarChar(10)
   status            String    @default("Order Placed") @db.VarChar(50)
   paymentStatus     String    @default("PAID") @db.VarChar(50)
@@ -818,4 +866,120 @@ model CustomizationFont {
 
   @@index([isActive, isDeleted, category, displayOrder], map: "idx_customization_fonts_lookup")
   @@map("customization_fonts")
+}
+
+model CustomizationRequest {
+  id             String   @id @default(uuid()) @db.VarChar(191)
+  requestCode    String   @unique @map("request_code") @db.VarChar(64)
+  userId         String?  @map("user_id") @db.VarChar(191)
+  productId      String?  @map("product_id") @db.VarChar(191)
+  productSlug    String?  @map("product_slug") @db.VarChar(191)
+  productName    String   @map("product_name") @db.VarChar(512)
+  selectedColors Json?    @map("selected_colors")
+  customerName   String   @map("customer_name") @db.VarChar(255)
+  customerEmail  String   @map("customer_email") @db.VarChar(255)
+  customerPhone  String   @map("customer_phone") @db.VarChar(64)
+  instructions   String   @db.Text
+  logoFileName   String?  @map("logo_file_name") @db.VarChar(255)
+  logoS3Key      String?  @map("logo_s3_key") @db.VarChar(500)
+  logoS3Url      String?  @map("logo_s3_url") @db.Text
+  voiceFileName  String?  @map("voice_file_name") @db.VarChar(255)
+  voiceS3Key     String?  @map("voice_s3_key") @db.VarChar(500)
+  voiceS3Url     String?  @map("voice_s3_url") @db.Text
+  voiceMimeType  String?  @map("voice_mime_type") @db.VarChar(100)
+  voiceSizeBytes Int?     @map("voice_size_bytes")
+  voiceDurationSec Int?   @map("voice_duration_sec")
+  voiceTranscript String? @map("voice_transcript") @db.Text
+  status         String   @default("New Request") @db.VarChar(64)
+  adminNotes     String?  @map("admin_notes") @db.Text
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([requestCode])
+  @@index([userId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("customization_requests")
+}
+
+model AdminSidebarMenu {
+  id           String   @id @default(uuid()) @db.VarChar(191)
+  menuKey      String   @unique @map("menu_key") @db.VarChar(100)
+  groupTitle   String   @map("group_title") @db.VarChar(120)
+  label        String   @db.VarChar(120)
+  href         String   @db.VarChar(191)
+  iconName     String   @map("icon_name") @db.VarChar(64)
+  displayOrder Int      @default(0) @map("display_order")
+  isVisible    Boolean  @default(true) @map("is_visible")
+  isDeleted    Boolean  @default(false) @map("is_deleted")
+  allowedRoles Json     @map("allowed_roles")
+  isDefault    Boolean  @default(true) @map("is_default")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@index([displayOrder])
+  @@index([isVisible, isDeleted])
+  @@map("admin_sidebar_menus")
+}
+
+model SizePricingRule {
+  id               Int      @id @default(1)
+  extraCharge2xl   Int      @default(30) @map("extra_charge_2xl")
+  extraCharge3xl   Int      @default(30) @map("extra_charge_3xl")
+  extraChargeSizes Json?    @map("extra_charge_sizes")
+  isActive         Boolean  @default(true) @map("is_active")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  @@map("size_pricing_rules")
+}
+
+model CustomerCart {
+  id               String    @id @default(uuid()) @db.VarChar(191)
+  cartCode         String    @unique @map("cart_code") @db.VarChar(64)
+  userId           String?   @map("user_id") @db.VarChar(191)
+  customerName     String?   @map("customer_name") @db.VarChar(255)
+  customerEmail    String?   @map("customer_email") @db.VarChar(255)
+  customerPhone    String?   @map("customer_phone") @db.VarChar(64)
+  emailOptOut      Boolean   @default(false) @map("email_opt_out")
+  items            Json
+  totalQty         Int       @default(0) @map("total_qty")
+  baseSubtotal     Int       @default(0) @map("base_subtotal")
+  extraSizeCharge  Int       @default(0) @map("extra_size_charge")
+  totalAmount      Int       @default(0) @map("total_amount")
+  status           String    @default("Active Cart") @db.VarChar(32)
+  convertedOrderId String?   @map("converted_order_id") @db.VarChar(191)
+  reminderStatus   String    @default("PENDING") @map("reminder_status") @db.VarChar(32)
+  reminderSentAt   DateTime? @map("reminder_sent_at")
+  reminderError    String?   @map("reminder_error") @db.Text
+  lastActivityAt   DateTime  @default(now()) @map("last_activity_at")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([status])
+  @@index([lastActivityAt])
+  @@index([reminderStatus, status])
+  @@map("customer_carts")
+}
+
+model WebsiteSetting {
+  id                String   @id @default(uuid()) @db.VarChar(191)
+  settingKey        String   @unique @map("setting_key") @db.VarChar(120)
+  category          String   @db.VarChar(64)
+  label             String   @db.VarChar(191)
+  description       String?  @db.VarChar(512)
+  isVisible         Boolean  @default(true) @map("is_visible")
+  sortOrder         Int      @default(0) @map("sort_order")
+  configJson        Json?    @map("config_json")
+  defaultConfigJson Json?    @map("default_config_json")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  @@index([category, sortOrder])
+  @@index([isVisible])
+  @@map("website_settings")
 }

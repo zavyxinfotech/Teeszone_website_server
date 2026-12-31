@@ -90,20 +90,30 @@ function serializeDraft(draft: any, includeGuestSecret = false) {
     productVariantId: draft.productVariantId || null,
     colorName: draft.colorName || null,
     colorHex: draft.colorHex || null,
+    selectedColors: draft.selectedColors || draft.customizationData?.selectedColors || null,
+    printType: draft.printType || draft.customizationData?.printType || null,
     customizationData: draft.customizationData,
     originalLogoUrl: draft.originalLogoUrl || null,
     originalLogoKey: draft.originalLogoKey || null,
+    bgRemovedLogoUrl: draft.bgRemovedLogoUrl || draft.customizationData?.bgRemovedLogoUrl || null,
+    bgRemovedLogoKey: draft.bgRemovedLogoKey || null,
     croppedLogoUrl: draft.croppedLogoUrl || null,
     croppedLogoKey: draft.croppedLogoKey || null,
     frontPreviewUrl: draft.frontPreviewUrl || null,
     frontPreviewKey: draft.frontPreviewKey || null,
     backPreviewUrl: draft.backPreviewUrl || null,
     backPreviewKey: draft.backPreviewKey || null,
+    leftPreviewUrl: draft.leftPreviewUrl || draft.customizationData?.leftPreviewUrl || null,
+    leftPreviewKey: draft.leftPreviewKey || null,
+    rightPreviewUrl: draft.rightPreviewUrl || draft.customizationData?.rightPreviewUrl || null,
+    rightPreviewKey: draft.rightPreviewKey || null,
     generatedMockupUrl: draft.generatedMockupUrl || null,
     generatedMockupKey: draft.generatedMockupKey || null,
     requiredMockupViews: draft.requiredMockupViews || null,
     isCompleted: Boolean(draft.isCompleted),
     status: draft.status,
+    downloadCount: Number(draft.downloadCount || 0),
+    lastDownloadedAt: draft.lastDownloadedAt || null,
     ...(includeGuestSecret && draft.guestSessionToken
       ? { guestSecret: draft.guestSessionToken }
       : {}),
@@ -234,20 +244,30 @@ async function syncUserCustomDesignFromDraft(userId: string, draft: any) {
       null,
     logoName: data.originalLogoName || data.logoName || null,
     originalLogoUrl: draft.originalLogoUrl || data.originalLogoUrl || null,
+    bgRemovedLogoUrl: draft.bgRemovedLogoUrl || data.bgRemovedLogoUrl || null,
     croppedLogoUrl: draft.croppedLogoUrl || data.croppedLogoUrl || null,
     frontLogoUrl: data.frontLogoUrl || draft.croppedLogoUrl || draft.originalLogoUrl || null,
     backLogoUrl: data.backLogoUrl || null,
+    leftLogoUrl: data.leftLogoUrl || null,
+    rightLogoUrl: data.rightLogoUrl || null,
     frontPreviewUrl: draft.frontPreviewUrl || data.frontPreviewUrl || null,
     backPreviewUrl: draft.backPreviewUrl || data.backPreviewUrl || null,
+    leftPreviewUrl: draft.leftPreviewUrl || data.leftPreviewUrl || null,
+    rightPreviewUrl: draft.rightPreviewUrl || data.rightPreviewUrl || null,
+    generatedMockupUrl: draft.generatedMockupUrl || data.generatedMockupUrl || null,
     frontPositionPreset: data.frontPositionPreset || null,
     backPositionPreset: data.backPositionPreset || null,
     printLocation:
       data.frontPositionPreset || data.backPositionPreset
         ? `${data.frontPositionPreset || "Left Chest"} + ${data.backPositionPreset || "Upper Back"}`
         : null,
-    printType: data.printType || null,
+    printType: draft.printType || data.printType || null,
+    selectedColors: draft.selectedColors || data.selectedColors || null,
     frontElements: data.frontElements || null,
     backElements: data.backElements || null,
+    leftElements: data.leftElements || data.customization?.views?.left?.layers || null,
+    rightElements: data.rightElements || data.customization?.views?.right?.layers || null,
+    tippingConfig: data.tipping || null,
     customizationData: data,
     embroideryNotes: data.printText || data.embroideryNotes || data.companyName || null,
   };
@@ -396,8 +416,19 @@ class CustomizationDraftsController {
       }
 
       const hash = crypto.createHash("sha256").update(uploadBuffer).digest("hex").slice(0, 16);
+      const rawProductScope = String(
+        body?.productSlug?.value ||
+          body?.productSlug ||
+          body?.productId?.value ||
+          body?.productId ||
+          "general"
+      )
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9_-]+/g, "-");
+      const productScope = rawProductScope || "general";
       const folder = userId
-        ? `teeszone/custom-logos/${userId}/${draftUuid}`
+        ? `teeszone/customers/${userId}/products/${productScope}/customizations/${draftUuid}`
         : `teeszone/tmp-custom-logos/${draftUuid}`;
       const key = `${folder}/${kind}-${hash}.${finalExt}`;
 
@@ -602,11 +633,31 @@ class CustomizationDraftsController {
               b.productVariantId !== undefined ? b.productVariantId : existing.productVariantId,
             colorName: b.colorName !== undefined ? b.colorName : existing.colorName,
             colorHex: b.colorHex !== undefined ? b.colorHex : existing.colorHex,
+            selectedColors:
+              b.selectedColors !== undefined
+                ? b.selectedColors
+                : b.customizationData?.selectedColors !== undefined
+                  ? b.customizationData.selectedColors
+                  : existing.selectedColors,
+            printType:
+              b.printType !== undefined
+                ? b.printType
+                : b.customizationData?.printType !== undefined
+                  ? b.customizationData.printType
+                  : existing.printType,
             customizationData: b.customizationData || existing.customizationData,
             originalLogoUrl:
               b.originalLogoUrl !== undefined ? b.originalLogoUrl : existing.originalLogoUrl,
             originalLogoKey:
               b.originalLogoKey !== undefined ? b.originalLogoKey : existing.originalLogoKey,
+            bgRemovedLogoUrl:
+              b.bgRemovedLogoUrl !== undefined
+                ? b.bgRemovedLogoUrl
+                : b.customizationData?.bgRemovedLogoUrl !== undefined
+                  ? b.customizationData.bgRemovedLogoUrl
+                  : existing.bgRemovedLogoUrl,
+            bgRemovedLogoKey:
+              b.bgRemovedLogoKey !== undefined ? b.bgRemovedLogoKey : existing.bgRemovedLogoKey,
             croppedLogoUrl:
               b.croppedLogoUrl !== undefined ? b.croppedLogoUrl : existing.croppedLogoUrl,
             croppedLogoKey:
@@ -619,6 +670,30 @@ class CustomizationDraftsController {
               b.backPreviewUrl !== undefined ? b.backPreviewUrl : existing.backPreviewUrl,
             backPreviewKey:
               b.backPreviewKey !== undefined ? b.backPreviewKey : existing.backPreviewKey,
+            leftPreviewUrl:
+              b.leftPreviewUrl !== undefined
+                ? b.leftPreviewUrl
+                : b.customizationData?.leftPreviewUrl !== undefined
+                  ? b.customizationData.leftPreviewUrl
+                  : existing.leftPreviewUrl,
+            leftPreviewKey:
+              b.leftPreviewKey !== undefined
+                ? b.leftPreviewKey
+                : b.customizationData?.leftPreviewKey !== undefined
+                  ? b.customizationData.leftPreviewKey
+                  : existing.leftPreviewKey,
+            rightPreviewUrl:
+              b.rightPreviewUrl !== undefined
+                ? b.rightPreviewUrl
+                : b.customizationData?.rightPreviewUrl !== undefined
+                  ? b.customizationData.rightPreviewUrl
+                  : existing.rightPreviewUrl,
+            rightPreviewKey:
+              b.rightPreviewKey !== undefined
+                ? b.rightPreviewKey
+                : b.customizationData?.rightPreviewKey !== undefined
+                  ? b.customizationData.rightPreviewKey
+                  : existing.rightPreviewKey,
             generatedMockupUrl:
               b.generatedMockupUrl !== undefined ? b.generatedMockupUrl : existing.generatedMockupUrl,
             generatedMockupKey:
@@ -626,9 +701,9 @@ class CustomizationDraftsController {
             requiredMockupViews:
               b.requiredMockupViews !== undefined ? b.requiredMockupViews : existing.requiredMockupViews,
             isCompleted:
-              b.isCompleted !== undefined
-                ? Boolean(b.isCompleted)
-                : Boolean(existing.isCompleted),
+              Boolean(existing.isCompleted) ||
+              (b.isCompleted !== undefined ? Boolean(b.isCompleted) : false) ||
+              Boolean(b.customizationData?.isCompleted),
             status: b.status || (userId ? "SAVED" : existing.status),
             expiresAt,
           },
@@ -667,15 +742,34 @@ class CustomizationDraftsController {
           productVariantId: b.productVariantId || null,
           colorName: b.colorName || null,
           colorHex: b.colorHex || null,
+          selectedColors: b.selectedColors ?? b.customizationData?.selectedColors ?? null,
+          printType: b.printType ?? b.customizationData?.printType ?? null,
           customizationData: b.customizationData || {},
           originalLogoUrl: b.originalLogoUrl || null,
           originalLogoKey: b.originalLogoKey || extractS3Key(b.originalLogoUrl || "") || null,
+          bgRemovedLogoUrl: b.bgRemovedLogoUrl ?? b.customizationData?.bgRemovedLogoUrl ?? null,
+          bgRemovedLogoKey:
+            b.bgRemovedLogoKey ||
+            extractS3Key(b.bgRemovedLogoUrl || b.customizationData?.bgRemovedLogoUrl || "") ||
+            null,
           croppedLogoUrl: b.croppedLogoUrl || null,
           croppedLogoKey: b.croppedLogoKey || extractS3Key(b.croppedLogoUrl || "") || null,
           frontPreviewUrl: b.frontPreviewUrl || null,
           frontPreviewKey: b.frontPreviewKey || extractS3Key(b.frontPreviewUrl || "") || null,
           backPreviewUrl: b.backPreviewUrl || null,
           backPreviewKey: b.backPreviewKey || extractS3Key(b.backPreviewUrl || "") || null,
+          leftPreviewUrl: b.leftPreviewUrl ?? b.customizationData?.leftPreviewUrl ?? null,
+          leftPreviewKey:
+            b.leftPreviewKey ||
+            b.customizationData?.leftPreviewKey ||
+            extractS3Key(b.leftPreviewUrl || b.customizationData?.leftPreviewUrl || "") ||
+            null,
+          rightPreviewUrl: b.rightPreviewUrl ?? b.customizationData?.rightPreviewUrl ?? null,
+          rightPreviewKey:
+            b.rightPreviewKey ||
+            b.customizationData?.rightPreviewKey ||
+            extractS3Key(b.rightPreviewUrl || b.customizationData?.rightPreviewUrl || "") ||
+            null,
           generatedMockupUrl: b.generatedMockupUrl || null,
           generatedMockupKey:
             b.generatedMockupKey || extractS3Key(b.generatedMockupUrl || "") || null,
@@ -752,19 +846,37 @@ class CustomizationDraftsController {
           ...(b.productVariantId !== undefined ? { productVariantId: b.productVariantId } : {}),
           ...(b.colorName !== undefined ? { colorName: b.colorName } : {}),
           ...(b.colorHex !== undefined ? { colorHex: b.colorHex } : {}),
+          ...(b.selectedColors !== undefined
+            ? { selectedColors: b.selectedColors }
+            : b.customizationData?.selectedColors !== undefined
+              ? { selectedColors: b.customizationData.selectedColors }
+              : {}),
+          ...(b.printType !== undefined
+            ? { printType: b.printType }
+            : b.customizationData?.printType !== undefined
+              ? { printType: b.customizationData.printType }
+              : {}),
           ...(b.customizationData !== undefined ? { customizationData: b.customizationData } : {}),
           ...(b.originalLogoUrl !== undefined ? { originalLogoUrl: b.originalLogoUrl } : {}),
           ...(b.originalLogoKey !== undefined ? { originalLogoKey: b.originalLogoKey } : {}),
+          ...(b.bgRemovedLogoUrl !== undefined ? { bgRemovedLogoUrl: b.bgRemovedLogoUrl } : {}),
+          ...(b.bgRemovedLogoKey !== undefined ? { bgRemovedLogoKey: b.bgRemovedLogoKey } : {}),
           ...(b.croppedLogoUrl !== undefined ? { croppedLogoUrl: b.croppedLogoUrl } : {}),
           ...(b.croppedLogoKey !== undefined ? { croppedLogoKey: b.croppedLogoKey } : {}),
           ...(b.frontPreviewUrl !== undefined ? { frontPreviewUrl: b.frontPreviewUrl } : {}),
           ...(b.frontPreviewKey !== undefined ? { frontPreviewKey: b.frontPreviewKey } : {}),
           ...(b.backPreviewUrl !== undefined ? { backPreviewUrl: b.backPreviewUrl } : {}),
           ...(b.backPreviewKey !== undefined ? { backPreviewKey: b.backPreviewKey } : {}),
+          ...(b.leftPreviewUrl !== undefined ? { leftPreviewUrl: b.leftPreviewUrl } : {}),
+          ...(b.leftPreviewKey !== undefined ? { leftPreviewKey: b.leftPreviewKey } : {}),
+          ...(b.rightPreviewUrl !== undefined ? { rightPreviewUrl: b.rightPreviewUrl } : {}),
+          ...(b.rightPreviewKey !== undefined ? { rightPreviewKey: b.rightPreviewKey } : {}),
           ...(b.generatedMockupUrl !== undefined ? { generatedMockupUrl: b.generatedMockupUrl } : {}),
           ...(b.generatedMockupKey !== undefined ? { generatedMockupKey: b.generatedMockupKey } : {}),
           ...(b.requiredMockupViews !== undefined ? { requiredMockupViews: b.requiredMockupViews } : {}),
-          ...(b.isCompleted !== undefined ? { isCompleted: Boolean(b.isCompleted) } : {}),
+          ...(b.isCompleted !== undefined || existing.isCompleted
+            ? { isCompleted: Boolean(existing.isCompleted) || Boolean(b.isCompleted) }
+            : {}),
           ...(b.status !== undefined ? { status: b.status } : {}),
           expiresAt,
         },
@@ -910,16 +1022,23 @@ class CustomizationDraftsController {
           continue;
         }
 
-        // Move temporary S3 assets to permanent customer location
+        // Move temporary S3 assets to permanent customer location organized by customer/product/customization
         const keyFields = [
           ["originalLogoKey", "originalLogoUrl"],
+          ["bgRemovedLogoKey", "bgRemovedLogoUrl"],
           ["croppedLogoKey", "croppedLogoUrl"],
           ["frontPreviewKey", "frontPreviewUrl"],
           ["backPreviewKey", "backPreviewUrl"],
+          ["leftPreviewKey", "leftPreviewUrl"],
+          ["rightPreviewKey", "rightPreviewUrl"],
+          ["generatedMockupKey", "generatedMockupUrl"],
         ] as const;
 
         const replacements = new Map<string, string>();
         const tempKeysToDelete: string[] = [];
+        const productScope = String(draft.productSlug || draft.productId || "general")
+          .toLowerCase()
+          .replace(/[^a-z0-9_-]+/g, "-");
         const updates: Record<string, any> = {
           userId,
           status: draft.status === "ORDERED" ? "ORDERED" : "SAVED",
@@ -932,7 +1051,7 @@ class CustomizationDraftsController {
             (draft[keyField] as string | null) || extractS3Key(draft[urlField] || "");
           if (currentKey && currentKey.startsWith("teeszone/tmp-custom-logos/")) {
             const filePart = currentKey.split("/").pop() || `${keyField}.png`;
-            const permanentKey = `teeszone/custom-logos/${userId}/${draft.draftUuid}/${filePart}`;
+            const permanentKey = `teeszone/customers/${userId}/products/${productScope}/customizations/${draft.draftUuid}/${filePart}`;
             const copied = await copyS3Object(currentKey, permanentKey);
             if (copied) {
               updates[keyField] = permanentKey;

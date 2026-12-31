@@ -81,17 +81,59 @@ class CustomDesignsController {
             logoUrl: b.logoUrl || b.frontLogoUrl || null,
             logoName: b.logoName || null,
             originalLogoUrl: b.originalLogoUrl || existing.originalLogoUrl || null,
+            bgRemovedLogoUrl:
+              b.bgRemovedLogoUrl ||
+              b.customizationData?.bgRemovedLogoUrl ||
+              existing.bgRemovedLogoUrl ||
+              null,
             croppedLogoUrl: b.croppedLogoUrl || existing.croppedLogoUrl || null,
             frontLogoUrl: b.frontLogoUrl || b.logoUrl || null,
             backLogoUrl: b.backLogoUrl || null,
+            leftLogoUrl:
+              b.leftLogoUrl ||
+              b.customizationData?.leftLogoUrl ||
+              existing.leftLogoUrl ||
+              null,
+            rightLogoUrl:
+              b.rightLogoUrl ||
+              b.customizationData?.rightLogoUrl ||
+              existing.rightLogoUrl ||
+              null,
             frontPreviewUrl: b.frontPreviewUrl || null,
             backPreviewUrl: b.backPreviewUrl || null,
+            leftPreviewUrl:
+              b.leftPreviewUrl ||
+              b.customizationData?.leftPreviewUrl ||
+              existing.leftPreviewUrl ||
+              null,
+            rightPreviewUrl:
+              b.rightPreviewUrl ||
+              b.customizationData?.rightPreviewUrl ||
+              existing.rightPreviewUrl ||
+              null,
+            generatedMockupUrl:
+              b.generatedMockupUrl ||
+              b.customizationData?.generatedMockupUrl ||
+              existing.generatedMockupUrl ||
+              null,
             frontPositionPreset: b.frontPositionPreset || null,
             backPositionPreset: b.backPositionPreset || null,
             printLocation: b.printLocation || null,
             printType: b.printType || null,
+            selectedColors: b.selectedColors ?? b.customizationData?.selectedColors ?? null,
             frontElements: b.frontElements || null,
             backElements: b.backElements || null,
+            leftElements:
+              b.leftElements ||
+              b.customizationData?.leftElements ||
+              b.customizationData?.customization?.views?.left?.layers ||
+              null,
+            rightElements:
+              b.rightElements ||
+              b.customizationData?.rightElements ||
+              b.customizationData?.customization?.views?.right?.layers ||
+              null,
+            tippingConfig: b.tippingConfig || b.customizationData?.tipping || null,
             customizationData: b.customizationData || null,
             embroideryNotes: b.embroideryNotes || null,
           },
@@ -112,17 +154,37 @@ class CustomDesignsController {
             logoUrl: b.logoUrl || b.frontLogoUrl || null,
             logoName: b.logoName || null,
             originalLogoUrl: b.originalLogoUrl || null,
+            bgRemovedLogoUrl:
+              b.bgRemovedLogoUrl || b.customizationData?.bgRemovedLogoUrl || null,
             croppedLogoUrl: b.croppedLogoUrl || null,
             frontLogoUrl: b.frontLogoUrl || b.logoUrl || null,
             backLogoUrl: b.backLogoUrl || null,
+            leftLogoUrl: b.leftLogoUrl || b.customizationData?.leftLogoUrl || null,
+            rightLogoUrl: b.rightLogoUrl || b.customizationData?.rightLogoUrl || null,
             frontPreviewUrl: b.frontPreviewUrl || null,
             backPreviewUrl: b.backPreviewUrl || null,
+            leftPreviewUrl: b.leftPreviewUrl || b.customizationData?.leftPreviewUrl || null,
+            rightPreviewUrl: b.rightPreviewUrl || b.customizationData?.rightPreviewUrl || null,
+            generatedMockupUrl:
+              b.generatedMockupUrl || b.customizationData?.generatedMockupUrl || null,
             frontPositionPreset: b.frontPositionPreset || null,
             backPositionPreset: b.backPositionPreset || null,
             printLocation: b.printLocation || null,
             printType: b.printType || null,
+            selectedColors: b.selectedColors ?? b.customizationData?.selectedColors ?? null,
             frontElements: b.frontElements || null,
             backElements: b.backElements || null,
+            leftElements:
+              b.leftElements ||
+              b.customizationData?.leftElements ||
+              b.customizationData?.customization?.views?.left?.layers ||
+              null,
+            rightElements:
+              b.rightElements ||
+              b.customizationData?.rightElements ||
+              b.customizationData?.customization?.views?.right?.layers ||
+              null,
+            tippingConfig: b.tippingConfig || b.customizationData?.tipping || null,
             customizationData: b.customizationData || null,
             embroideryNotes: b.embroideryNotes || null,
           },

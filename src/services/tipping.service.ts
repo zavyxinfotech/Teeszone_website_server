@@ -697,7 +697,7 @@ class TippingService {
 
     if (!hasEmbroideryLayer && !hasTopLevelEmbroidery) return;
 
-    // Sum quantity from explicitTotalQty or selectedSizesQty
+    // Sum quantity from explicitTotalQty, selectedSizesQty, or selectedColors (without double-counting)
     let totalQty = Number.isFinite(Number(explicitTotalQty)) ? Number(explicitTotalQty) : 0;
     if (!explicitTotalQty && payload.selectedSizesQty && typeof payload.selectedSizesQty === "object") {
       for (const sizes of Object.values(payload.selectedSizesQty as Record<string, Record<string, number>>)) {
@@ -706,6 +706,10 @@ class TippingService {
             totalQty += Math.max(0, Number(v) || 0);
           }
         }
+      }
+    } else if (!explicitTotalQty && Array.isArray(payload.selectedColors)) {
+      for (const col of payload.selectedColors as Array<{ totalQty?: number }>) {
+        totalQty += Math.max(0, Number(col?.totalQty) || 0);
       }
     }
 
@@ -725,10 +729,10 @@ class TippingService {
       });
     }
 
-    if (totalQty <= effectiveThreshold) {
+    if (totalQty < effectiveThreshold) {
       throw new BadRequestException({
         message: "Embroidery minimum quantity not met",
-        description: `Embroidery is available only when selected quantity exceeds ${effectiveThreshold} pieces (received ${totalQty}).`,
+        description: `Add ${effectiveThreshold}+ quantities to unlock Embroidery (received ${totalQty}).`,
       });
     }
   }
